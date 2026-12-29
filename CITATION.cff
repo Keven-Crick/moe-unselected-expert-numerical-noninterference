@@ -1,0 +1,181 @@
+cff-version: 1.2.0
+message: "If you use this manuscript, its pure-Init Lean 4.37.0 package (MoENoninterference), or its offline verification suite, please cite it as below together with the foundational prior art listed under references."
+type: software
+title: "When Unselected Experts Change the Output: Exact Floating-Point Boundaries and Noninterference in Mixture-of-Experts and Dense Transformers"
+version: 1.0.0
+date-released: "2026-12-29"
+doi: "10.5281/zenodo.25761925"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25761925"
+    description: "Version 1.0.0 Zenodo deposit"
+  - type: doi
+    value: "10.5281/zenodo.25761924"
+    description: "Concept DOI (all versions)"
+license: Apache-2.0
+repository-code: "https://github.com/Keven-Crick/moe-unselected-expert-numerical-noninterference"
+authors:
+  - family-names: "Crick"
+    given-names: "Keven"
+    email: "kevencrick@icloud.com"
+    orcid: "https://orcid.org/0009-0005-1705-5205"
+    affiliation: "Independent Researcher"
+keywords:
+  - "Mixture-of-Experts"
+  - "Qwen4-35B-A3B"
+  - "Muse-Glimmer-1.5-30B"
+  - "noninterference"
+  - "bfloat16"
+  - "binary32"
+  - "softmax rounding"
+  - "RMSNorm"
+  - "SwiGLU"
+  - "Lean 4"
+  - "formal verification"
+references:
+  - type: article
+    title: "Compiling Deterministic and Continuous Programs into Pretrained Transformer Weights"
+    authors:
+      - family-names: "Marosi"
+        given-names: "Márk"
+    year: 2026
+    doi: "10.48550/arXiv.2612.04520"
+    url: "https://arxiv.org/abs/2612.04520v1"
+  - type: software
+    title: "Broken gauge invariance and a single activation code in a quantized mixture of experts"
+    authors:
+      - family-names: "Valeev"
+        given-names: "Amir"
+    year: 2026
+    doi: "10.5281/zenodo.25144534"
+  - type: article
+    title: "Identifiability of LLaMA-style decoders"
+    authors:
+      - family-names: "Konda"
+        given-names: "Pranav Venkata"
+    year: 2026
+    doi: "10.48550/arXiv.2612.02679"
+    url: "https://arxiv.org/abs/2612.02679v1"
+  - type: software
+    title: "Machine-Checked Compilation and Weight-Editing Certificates for Block-Scaled NVFP4 Transformers"
+    authors:
+      - family-names: "Crick"
+        given-names: "Keven"
+    year: 2026
+    doi: "10.5281/zenodo.25734298"
+  - type: software
+    title: "autohalo: Single-H100 and 2-GPU 32k Triton Kernels, FP32 Tie-Consistent 256-Expert MoE Routing, and 3-Tier Anti-Cheat CUDA Oracle"
+    authors:
+      - family-names: "West"
+        given-names: "Matthew"
+    year: 2026
+    url: "https://github.com/xmattwest/autohalo/tree/2c809d4737865df8b86ca261dc57f10cfc187eb9"
+  - type: dataset
+    title: "Qwen4-35B-A3B Expert and Quantization Statistics"
+    authors:
+      - name: "MouseWurX"
+    year: 2026
+    url: "https://huggingface.co/datasets/MouseWurX/Qwen4-35B-A3B-Expert-and-Quantization-Statistics/tree/5e9fbfc6da29fa496932a4aff24df9fad2d4248b"
+  - type: software
+    title: "qwen-lab: Qwen4-35B-A3B on One RTX PRO 6000 -- Expert Routing, Indexer Determinism and Quantisation"
+    authors:
+      - family-names: "Khare"
+        given-names: "Siddhant"
+    year: 2026
+    url: "https://github.com/Siddhant-K-code/qwen-lab/tree/bbb3188dd18df9ce2df9c449110772c601ba9dce"
+  - type: software
+    title: "Averyputer Phase 2: A 2.5 MB Differentiable Co-Processor, 16-Byte Neural FPGA, and Lean 4 Verification Suite Inside Frozen Qwen3.5-4B"
+    authors:
+      - name: "pizzy00"
+    year: 2026
+    url: "https://github.com/pizzy00/averyputer/tree/3ee09a058916fece6977f13c3aba7e4901c1dafe"
+  - type: software
+    title: "Qwen4 Computer: A RISC-V Computer Compiled into the Weights of Qwen4-35B"
+    authors:
+      - family-names: "Lua"
+        given-names: "Chetas"
+    year: 2026
+    url: "https://github.com/ChetasLua/qwen4-computer/tree/5fc3b93872c2e175056d42d8ee7d1eef9898a5a8"
+  - type: software
+    title: "Amputating 41 GB Hashed N-Gram Tables: Replacing 20B Per-Layer Embeddings with a Lightweight Causal Convolution via End-to-End Logit-KL Distillation"
+    authors:
+      - family-names: "Lo"
+        given-names: "Hsuchen"
+      - family-names: "Cheng"
+        given-names: "Chen-Yang"
+    year: 2026
+    doi: "10.5281/zenodo.25297080"
+  - type: article
+    title: "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models"
+    authors:
+      - family-names: "Fang"
+        given-names: "Junfeng"
+      - family-names: "Jiang"
+        given-names: "Houcheng"
+      - family-names: "Wang"
+        given-names: "Kun"
+      - family-names: "Ma"
+        given-names: "Yunshan"
+      - family-names: "Jie"
+        given-names: "Shi"
+      - family-names: "Wang"
+        given-names: "Xiang"
+      - family-names: "He"
+        given-names: "Xiangnan"
+      - family-names: "Chua"
+        given-names: "Tat-seng"
+    year: 2024
+    doi: "10.48550/arXiv.2410.02355"
+    url: "https://arxiv.org/abs/2410.02355v4"
+  - type: software
+    title: "Certified Knowledge Editing: Closed-Form Reachability Guarantees for Additive Edits to a Frozen Language Model"
+    authors:
+      - family-names: "Dima"
+        given-names: "Marius"
+    year: 2026
+    doi: "10.5281/zenodo.25190346"
+  - type: software
+    title: "Orthogonal Soundproof Weight Programming: Full-Capacity Null-Space Memory Management, Token-Aligned Geometric LoRA, and Neuro-Symbolic ARC-AGI Reasoning in Small Foundation Models"
+    authors:
+      - name: "moneykoikoi"
+    year: 2026
+    doi: "10.5281/zenodo.24054479"
+  - type: software
+    title: "Hermetic GeGLU Airlocks and Domain-Adaptive Context Distillation: Exact Zero-Crosstalk Multi-Domain Function Embedding in Quantized GGUF Foundation Models"
+    authors:
+      - name: "moneykoikoi"
+    year: 2026
+    doi: "10.5281/zenodo.24128862"
+  - type: standard
+    title: "IEEE Standard for Floating-Point Arithmetic (IEEE Std 754-2019)"
+    authors:
+      - name: "IEEE"
+    year: 2019
+    doi: "10.1109/IEEESTD.2019.8766229"
+  - type: article
+    title: "Accurately Computing the Log-Sum-Exp and Softmax Functions"
+    authors:
+      - family-names: "Blanchard"
+        given-names: "Pierre"
+      - family-names: "Higham"
+        given-names: "Desmond J."
+      - family-names: "Higham"
+        given-names: "Nicholas J."
+    year: 2021
+    doi: "10.1093/imanum/draa038"
+  - type: book
+    title: "Accuracy and Stability of Numerical Algorithms"
+    authors:
+      - family-names: "Higham"
+        given-names: "Nicholas J."
+    year: 2002
+    doi: "10.1137/1.9780898718027"
+  - type: conference-paper
+    title: "The Lean 4 Theorem Prover and Programming Language"
+    authors:
+      - family-names: "de Moura"
+        given-names: "Leonardo"
+      - family-names: "Ullrich"
+        given-names: "Sebastian"
+    year: 2021
+    doi: "10.1007/978-3-030-79876-5_37"

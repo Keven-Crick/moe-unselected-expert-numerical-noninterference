@@ -1,0 +1,28 @@
+{
+  "title": "When Unselected Experts Change the Output: Exact Floating-Point Boundaries and Noninterference in Mixture-of-Experts and Dense Transformers",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Version 1.0.0. Rediscovery + Extension, Formalization, and Independent Verification package studying exact floating-point observation contracts and numerical noninterference in Mixture-of-Experts (NVFP4 Qwen4-35B-A3B) and dense (Muse-Glimmer-1.5-30B) transformers (Apache-2.0; zero pretrained weights and zero third-party source bundled). Crediting M. Marosi (arXiv:2612.04520v1, Table 3 and p. 14), A. Valeev (doi:10.5281/zenodo.25144534, Concept DOI 10.5281/zenodo.25144533), and P. V. Konda (arXiv:2612.02679v1) alongside classical neural identifiability theory up front, this release provides: (1) pure-Init Lean 4.37.0 observation contracts separating universal ordered-interface equivalence on (Fin 256 x Fin 65536)^8 post-cast transcripts from fixed-suffix pullbacks and prefix-inductive execution certificates; (2) exact localization of a single unselected layer-0 router-row edit on Qwen4-35B-A3B (0 hits, strict rank-8/9 gap -4.625 > -4.65625) rescaling selected FP32 probabilities onto a differently aligned binary32 grid (+53,505 to +92,448 ULPs at B = 1) and shifting slot 6 by +1 binary32 ULP (2^-27) across the BF16 round-to-nearest-even midpoint M = 329/4096 (word 15780 -> 15781), altering 735,280 / 993,280 final BF16 logit words across four token positions (peak 1.8984375, 0/4 greedy flips), paired with two independent exact rational enclosures in Python fractions.Fraction placing 2^60 * r in (92605272861375779, 92605272861375780) strictly above 2^60 * M = 92605267337805824; (3) a matched six-batch-height sweep (B in {1, 2, 4, 5, 10, 16}: native [1, 2, 4, 0, 0, 0], early cast [15, 30, 60, 80, 250, 400], pre-linear dyadic restoration [0, 0, 0, 0, 0, 0] across 37,744,640 logits in paired alternating evaluation) alongside a 32-row FP8 Per-Layer Embedding partition (0 diffs across 28,308,480 clean logits, 241,125 changed words on trigger, 4-address LCM certification across 248,320^3 triples); and (4) a dense-transformer boundary on Muse-Glimmer-1.5-30B pairing seven centered 6,656 x 6,656 mod-251 determinants ([8, 236, 144, 141, 12, 79, 22]) and an analytic SwiGLU uniqueness corollary with the sharp (1+w) offset-RMSNorm erasure exception (14 stored -1.0 gains annihilating 559,104 real gate/up coefficients, witnessed by same-sign NVFP4 nibble flip 91 -> 90 at byte 2,126,995,644 with all 52 layer digests and both logit views unchanged) contrasted against an untied input-lookup switch (86067 -> 86068; 16,163,840 clean logits/view, 1,994,084 BF16 bytes and 5,214,175 FP32 bytes changed on 0-indexed row 8). The zero-dependency pure-Init Lean 4.37.0 package MoENoninterference (packages = [], edited_lean_files = [], standard axioms only) audits 42 public theorems (20 arithmetic foundation + 22 paper-specific; 32 unrelated superset theorems omitted), with all 4 unmodified proof modules settled dual-ISA (x86_64 == aarch64, cross_isa_digest 9e59b24f61ccd493...) and the trimmed 42-theorem package plus 18/18 paired twins/mutants, planted-False, and corrupted-Witness.olean refusals verified on x86_64 (digest bd1be254e427784b...), backed by 296/296 Python routing/trajectory negative controls and 28/28 in-memory single-fault damaged-copy refusals. Files in repro/scripts/ are archived reference capture source (not standalone runnable without restoring layout and checkpoints). Original Discovery and global priority are not claimed; the December 29, 2026 UTC literature scan did not exhaustively search paywalled venues, MathSciNet, zbMATH, or private repositories.",
+  "creators": [
+    {
+      "name": "Crick, Keven",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0005-1705-5205"
+    }
+  ],
+  "keywords": [
+    "Mixture-of-Experts",
+    "Qwen4-35B-A3B",
+    "Muse-Glimmer-1.5-30B",
+    "noninterference",
+    "bfloat16",
+    "binary32",
+    "softmax rounding",
+    "RMSNorm",
+    "SwiGLU",
+    "Lean 4",
+    "formal verification"
+  ],
+  "license": "apache-2.0",
+  "version": "1.0.0"
+}

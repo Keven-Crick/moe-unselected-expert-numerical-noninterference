@@ -1,0 +1,1107 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\DisableLigatures{encoding = *, family = tt*}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{xurl}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdfauthor={Keven Crick},
+  pdftitle={When Unselected Experts Change the Output: Exact Floating-Point Boundaries and Noninterference in Mixture-of-Experts and Dense Transformers}
+]{hyperref}
+
+\providecommand{\doi}[1]{}
+\renewcommand{\doi}[1]{doi:\,\href{https://doi.org/#1}{\nolinkurl{#1}}}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{subcorollary}{Corollary}[theorem]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\RN}{\mathrm{RN}}
+\newcommand{\ULP}{\mathrm{ULP}}
+\newcommand{\bfsixteen}{\mathrm{BF16}}
+\newcommand{\fpthirtytwo}{\mathrm{FP32}}
+\newcommand{\RMS}{\mathrm{RMS}}
+\newcommand{\SwiGLU}{\mathrm{SwiGLU}}
+\newcommand{\code}[1]{\ifmmode\text{\fontfamily{\ttdefault}\fontseries{m}\fontshape{n}\selectfont #1}\else{\fontfamily{\ttdefault}\fontseries{m}\fontshape{n}\selectfont #1}\fi}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\title{\vspace{-1.6em}\textbf{When Unselected Experts Change the Output:}\\
+Exact Floating-Point Boundaries and Noninterference\\
+in Mixture-of-Experts and Dense Transformers}
+
+\author{Keven Crick \quad $\cdot$ \quad Independent Researcher\\
+\href{mailto:kevencrick@icloud.com}{\code{kevencrick@icloud.com}} \quad $\cdot$ \quad
+ORCID: \href{https://orcid.org/0009-0005-1705-5205}{\code{0009-0005-1705-5205}}}
+
+\date{\vspace{-0.4em}Version 1.0.0 \quad $\cdot$ \quad December 29, 2026 \quad $\cdot$ \quad Apache License 2.0}
+
+\begin{document}
+\maketitle
+
+\vspace{-1.5em}
+\begin{center}
+\footnotesize
+\textbf{Version DOI:} \doi{10.5281/zenodo.25761925} \quad $\cdot$ \quad
+\textbf{Concept DOI:} \doi{10.5281/zenodo.25761924}\\[1pt]
+\textbf{Artifact Repository:}
+\href{https://github.com/Keven-Crick/moe-unselected-expert-numerical-noninterference}{\nolinkurl{github.com/Keven-Crick/moe-unselected-expert-numerical-noninterference}}\\[1pt]
+\textbf{Contribution Classification:} \emph{Rediscovery + Extension} $\cdot$ \emph{Formalization} $\cdot$ \emph{Independent Verification}
+\end{center}
+
+\vspace{-0.5em}
+\begin{abstract}
+\noindent
+What can an audit promise when a modified Mixture-of-Experts (MoE) expert never executes?
+Even when an edited expert's payload never runs and all ordered top-$K$ selections remain identical, its router score enters the full softmax denominator before top-$K$ renormalization.
+Building on empirical observations of unselected-expert router drift by \citet{marosi2026dbop} and \citet{valeev2026broken}, we provide machine-checked observation contracts in pure-\code{Init} Lean~4.37.0, an exact floating-point localization, matched batch-height controls, and a dense-transformer boundary analysis.
+First, we separate universal ordered-interface noninterference on post-cast routing transcripts from fixed-suffix kernel equivalence (Theorem~\ref{thm:contracts}) and formalize prefix-inductive execution certificates (Corollary~\ref{cor:certificate}).
+Second, on NVFP4 \code{Qwen4-35B-A3B} (40~layers, 256~experts, top-8 renormalization), doubling one unselected layer-0 router row ($0$ hits, strict rank-8/9 gap $-4.625 > -4.65625$) shifts slot~6 across the $\bfsixteen$ midpoint $M = 329/4096$ by $1\,\ULP_{32}$ ($2^{-27}$), flipping word $15780 \to 15781$ and altering $735{,}280$ of $993{,}280$ final $\bfsixteen$ logit words across the four token positions (peak $1.8984375$, $0/4$ greedy flips; Proposition~\ref{prop:flip}), while two exact rational enclosures place the real share strictly above $M$ ($+0.6430\,\ULP_{32}$).
+Across matched batch heights $B \in \{1,2,4,5,10,16\}$, native weight flips follow $[1,2,4,0,0,0]$, early $\bfsixteen$ casting yields $[15,30,60,80,250,400]$, and pre-linear dyadic restoration gives $0$ diffs across $37{,}744{,}640$ logits (paired alternating evaluation), alongside a disjoint 32-row FP8 Per-Layer Embedding partition ($0$ diffs across $28{,}308{,}480$ clean logits; $241{,}125$ changed words on trigger).
+Third, on dense \code{Muse-Glimmer-1.5-30B}, we contrast a conditional affine obstruction backed by seven centered $6{,}656 \times 6{,}656$ mod-251 determinant witnesses (Theorem~\ref{thm:obstruction}) with two exact exceptions: under $(1+w)$ offset-RMSNorm, $14$ stored $-1.0$ gains annihilate $559{,}104$ real gate/up coefficients, witnessed by a same-sign NVFP4 nibble flip ($91 \to 90$) preserving all $52$ layer digests and both logit views (Theorem~\ref{thm:offset-exception}), whereas an untied input-lookup switch preserves $16{,}163{,}840$ clean logits/view while changing $1{,}994{,}084$ $\bfsixteen$ bytes on 0-indexed row~8.
+Our zero-dependency Lean~4.37.0 package audits $42$ public theorems ($20$ foundation $+$ $22$ paper-specific), $18/18$ paired semantic twins/mutants, and $296/296$ routing/trajectory negative controls under an explicit four-layer trust boundary.
+\end{abstract}
+
+\noindent\footnotesize\emph{Prior-art search boundary (2026-12-29 UTC):} Searches across arXiv, Zenodo, Crossref, OpenAlex, GitHub, and Hugging Face were completed on December~29, 2026 UTC. MathSciNet, zbMATH, paywalled non-open-access venues, and private repositories were not exhaustively searched; no claim of global priority is made, and no claim carries an \emph{Original Discovery} badge.\normalsize
+
+\section{Introduction}
+\label{sec:intro}
+
+\emph{What can we promise when no edited expert executes?}
+In a sparsely gated Mixture-of-Experts (MoE) transformer \citep{shazeer2017moe}, an expert's \emph{payload} (gate, up, and down matrices) executes only when selected, whereas its \emph{router row} scores every token.
+Whenever routing applies a full $E$-way softmax before top-$K$ truncation and renormalization, an unselected expert's \emph{score} still enters the global softmax denominator even when its \emph{payload} never runs.
+Over $\R$, top-$K$ renormalization cancels the shared denominator identically.
+In finite-precision IEEE~754 binary32 ($\fpthirtytwo$) and $\bfsixteen$ arithmetic \citep{ieee754_2019,kalamkar2019bfloat16}, however, division by a perturbed denominator leaves a rounding residual that can push a selected expert's weight across a half-ULP $\bfsixteen$ round-to-nearest-even (RNE) midpoint, amplifying a single layer-0 bit flip across all downstream layers.
+
+\paragraph{Direct attribution to prior art.}
+We credit three direct precedents up front.
+First, \citet{marosi2026dbop} (Table~3, p.~14) demonstrated on \code{Qwen3.6-35B-A3B} that cold-expert programs incurred $0/671{,}744$ modified-expert opportunities over $16{,}320$ FineWeb-Edu predictions yet reduced exact $248{,}320$-logit vector identity to $26.90\%$ ($29$ experts), $70.99\%$ ($10$), and $93.36\%$ ($2$) while keeping $98.22\%$--$99.88\%$ top-1 agreement, explicitly attributing this nonidentity to edited rows participating in the full 256-way softmax denominator in $\bfsixteen$.
+Second, \citet{valeev2026broken} independently analyzed the exact same \code{Qwen4-35B-A3B} 40-layer, 256-expert, top-8 family (under a GGUF hybrid runtime), perturbing a single inactive router row (L25 E39; $0/867$ hits, identical ordered IDs), observing $2/192$ token flips ($\max D_\infty \in \{2.676, 1.697\}$), and showing that restoring the eight selected mixture coefficients recovers $47{,}677{,}440$ logits.
+Third, in dense transformers, \citet{konda2026identifiability} proved global functional identifiability of LLaMA-style (RMSNorm $+$ SwiGLU) decoders under nonzero weights and $g_j \neq \pm g_k$, building on classical identifiability theory \citep{sussmann1992uniqueness,albertini1993form,fefferman1994reconstructing,vlacic2021affine,vlacic2022sigmoidal,bonapellissier2023identifiability}.
+
+Our contribution is therefore a localization, an exact arithmetic explanation, and a formal contract hierarchy rather than the observation of drift or SwiGLU identifiability alone:
+(i)~pure-\code{Init} Lean~4.37.0 \citep{demoura2021lean4} observation contracts separating universal ordered-interface equivalence from fixed-suffix pullbacks and reachable-read certificates \citep{goguen1982security,pizzy2026averyputer};
+(ii)~exact arithmetic dissection of a \code{Qwen4-35B-A3B} \citep{qwen2026qwen4} layer-0 witness bracketing the exact real share $r$ strictly above $M = 329/4096$ while captured $\fpthirtytwo$ inputs land on $M$ and $M + 2^{-27}$, changing $735{,}280$ of $993{,}280$ final $\bfsixteen$ logit words across the four token positions with $0/4$ greedy flips;
+(iii)~a matched six-batch-height sweep ($B \in \{1,2,4,5,10,16\}$) alongside a 32-row FP8 Per-Layer Embedding (PLE) partition (4-address LCM over $248{,}320^3$ triples) and pre-linear dyadic row restoration; and
+(iv)~a dense boundary analysis on \code{Muse-Glimmer-1.5-30B} \citep{meta2026museglimmer} pairing seven centered $6{,}656 \times 6{,}656$ mod-251 determinant witnesses with the sharp $(1+w)$ offset-RMSNorm erasure exception ($14$ erased axes, $559{,}104$ invisible real coefficients, materialized NVFP4 nibble flip) contrasted against an untied input-lookup discrete switch.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison with pinned prior work across distinct checkpoints, interventions, and denominators. Rates from different models, runtimes, and protocols are reported verbatim and never pooled.}
+\label{tab:prior-art}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}L{2.8cm}L{2.6cm}L{5.0cm}L{4.9cm}@{}}
+\toprule
+\textbf{Source \& Pin} & \textbf{Target / Setting} & \textbf{Established Prior Result} & \textbf{Scoped Extension Here} \\
+\midrule
+\citet{marosi2026dbop} (\code{2612.04520v1}, Table~3, p.~14) & \code{Qwen3.6-35B-A3B}, 16{,}320 preds & $0/671{,}744$ modified-expert hits; vector identity $26.90\%$--$93.36\%$, top-1 $98.22\%$--$99.88\%$; 256-way BF16 denominator shift. & Lean~4 observation contracts; exact rational signed-Taylor enclosure above $329/4096$; $1$-ULP $\fpthirtytwo\!\to\!\bfsixteen$ midpoint cast; matched $B=1\ldots16$ sweep; dense boundary. \\
+\addlinespace[1.5pt]
+\citet{valeev2026broken} (Zenodo v1.0.0, Dec~13, 2026) & \code{Qwen4-35B-A3B} (GGUF), L25 E39 & Single inactive router row ($0/867$ hits, identical IDs), $2/192$ token flips ($\max D_\infty = 2.676$); restoring 8 weights recovers $47{,}677{,}440$ logits. & Stock NVFP4/Transformers GB10 runtime; pure-\code{Init} Lean proofs; enclosure vs.\ $M$ and $M+2^{-27}$; 6-batch sweep; FP8 PLE partition + 4-addr LCM; dense $(1+w)$ erasure. \\
+\addlinespace[1.5pt]
+\citet{konda2026identifiability} (\code{2612.02679v1}, Dec~1, 2026) & LLaMA-style (RMSNorm + SwiGLU) & Global parameter identifiability up to gauge symmetries under nonzero weights and $g_j \neq \pm g_k$ via exponential asymptotics. & Pairs single-block surviving-axis SwiGLU corollary with sharp $(1+w)$ offset-gain exception ($14$ erased axes, $559{,}104$ invisible coeffs, nibble witness $91\!\to\!90$). \\
+\addlinespace[1.5pt]
+\citet{west2026autohalo} (\code{2c809d47}, Dec~15, 2026) & \code{Qwen4-35B-A3B} router ties & $32.29\%$ ($6{,}614/20{,}480$) BF16 rank-8/9 selection ties ($0.00\%$ FP32); worst layer~39 ($224/512$). & Selection tie vs.\ our strictly separated rank-8/9 ($-4.625 > -4.65625$) witness whose tie occurs at the \emph{final weight cast}. \\
+\addlinespace[1.5pt]
+\citet{mousewurx2026qwen4stats} (\code{5e9fbfc6}, Dec~28, 2026) & \code{Qwen4-35B-A3B} calibration stats & Rare/unvisited expert counts and estimated KL removal costs on unpublished calibration corpora. & Independent zero-hit recount ($41/10{,}240$ original; $15/10{,}240$ uncensored); zero payload hits do not certify bit-exact router noninterference. \\
+\addlinespace[1.5pt]
+\citet{khare2026qwenlab} (\code{bbb3188d}, Dec~7, 2026) & \code{Qwen4-35B-A3B} (vLLM indexer) & Prompt-logprobs repeat through pos.\ 2{,}051 and diverge from 2{,}052 (sparse-attention block ties/order). & Sparse attention vs.\ MoE routing; underscores why fixed-shape transcripts must close every side channel; no long-context extrapolation. \\
+\addlinespace[1.5pt]
+\citet{pizzy2026averyputer} (\code{3ee09a05}, Dec~19, 2026) & Lean~4.37.0 BF16 \& masked residual & \code{IEEE754\_BF16.lean} (integers $[-256,256]$, bounded FP32 sums) and \code{NonInterference.lean} (masked coords). & Adjacent non-integer binary32 midpoint witness ($329/4096$), universal vs.\ fixed-suffix contracts, and 40-layer / 52-block witnesses. \\
+\addlinespace[1.5pt]
+\citet{lua2026qwen4computer} (\code{5fc3b938}) \& \citet{crick2026nvfp4} & Compiled models / NVFP4 editing & Prepended 16-layer Qwen4 host \citep{lua2026qwen4computer}; Lean NVFP4 compiler \& \code{Qwen3.5-2B} edits \citep{crick2026nvfp4}. & Fixed-shape in-place edits without extra layers; zero shared Lean code with \citet{crick2026nvfp4}; targets MoE rounding \& dense $(1+w)$ boundaries. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:prior-art} summarizes direct comparisons without pooling across checkpoints or protocols; Section~\ref{sec:related} situates broader connections to reduction ordering \citep{zhu2026moereduction}, quantized route flips \citep{gu2026routeflip}, batch invariance \citep{he2025defeating}, and expert pruning \citep{lu2024naee,lasby2025reap,koo2026dep}.
+Methodologically, our study establishes three reusable auditing practices: (1)~\emph{contract-first router auditing} on ordered post-cast $(\text{id}, \text{weight\_word})$ transcripts across matched batch heights, (2)~\emph{backend-convention-first dense auditing} pinning observation site, gain parameterization ($w$ vs.\ $1+w$ \citep{gemma2024gemma2}), and rounding regime, and (3)~reusable zero-dependency Lean~4.37.0 modules (\code{Interface.lean}, \code{Witness.lean}).
+All code-font theorem references preserve the verbatim Lean namespaces \code{PW}, \code{S5}, and \code{GB10} from the unmodified verified proof files so every citation resolves directly against \code{Audit.lean}.
+
+\section{Exactness Model and Observation Contracts}
+\label{sec:contracts}
+
+Fix an input sequence with its full execution context: prompt history, batch shape and order, KV/recurrent caches, masks, padding, kernel implementation, tensor dtypes, deterministic flags, and initial weights.
+The observable output is the \emph{complete ordered vector of output logit bit strings} at every scored position; greedy top-1 agreement is strictly weaker, and any cut must include every downstream side channel \citep{khare2026qwenlab}, since layerwise approximate guarantees do not generally compose \citep{zamir2026noncomposability}.
+
+\begin{definition}[Fixed-suffix kernel and MoE route interface]
+For deterministic $H : U \to Y$ and $s, t \in U$, define $s \equiv_H t$ by $H(s) = H(t)$ (\code{S5.indist}).
+For a 256-expert, top-8 MoE router emitting 16-bit post-cast weight words, define the ordered route interface $R = (\mathrm{Fin}\;256 \times \mathrm{Fin}\;65536)^8$ (\code{S5.Route}).
+\end{definition}
+
+\begin{theorem}[Two observation contracts; Lean: \code{S5.pullback}, \code{S5.route\_iff}, \code{S5.cells}]
+\label{thm:contracts}
+Let $g : S \to U$ be a deterministic prefix step and $H : U \to Y$ a fixed deterministic suffix.
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Fixed-suffix pullback (\code{S5.pullback}).} The weakest adequate relation on $S$ preserving $H \circ g$ is $x \equiv_{H \circ g} y \iff g(x) \equiv_H g(y)$ ($\forall x, y \in S$); varying suffix parameters belong in $U$.
+\item \textbf{Universal ordered-interface contract (\code{S5.route\_iff}).} Two routes $a, b \in R$ agree under every Boolean observer $f : R \to \mathrm{Bool}$ iff they match componentwise:
+\[
+  \bigl(\forall f : R \to \mathrm{Bool},\; f(a) = f(b)\bigr) \iff \forall j \in \{0,\ldots,7\},\; (a_j)_1 = (b_j)_1 \;\wedge\; (a_j)_2 = (b_j)_2.
+\]
+\item \textbf{Final rounding-cell equivalence (\code{S5.cells}).} For a deterministic last cast $Q : F \to \mathrm{Fin}\;65536$ applied to actual cast inputs $u, v : \mathrm{Fin}\;8 \to F$ with ordered IDs $i, j : \mathrm{Fin}\;8 \to \mathrm{Fin}\;256$, emitted routes agree iff $i_k = j_k$ and $Q(u_k) = Q(v_k)$ for all $k$---i.e., $u_k, v_k$ lie in the same inverse cell $Q^{-1}(w)$, including exact RNE endpoints.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(i) is definitional (\code{Iff.rfl}). For~(ii), sufficiency is extensionality on $\mathrm{Fin}\;8$ and pairs; necessity tests $f_a(r) = \mathbf{1}[a = r]$, forcing $a = b$. Part~(iii) follows by function and pair injectivity (\code{Interface.lean}).
+\end{proof}
+
+Part~(i) is an \emph{exact characterization}, not a cheap decision procedure. Universal equality in~(ii) is \emph{not} necessary for a fixed suffix: a constant suffix $H \equiv y_0$ disproves necessity for fixed logits. Conversely, certifying bit-exactness across arbitrary continuations requires matching every ordered ID and post-cast weight word, echoing classical noninterference \citep{goguen1982security} and Lean formalizations \citep{endres2026camelcert,pizzy2026averyputer}.
+
+\begin{subcorollary}[Sufficient execution certificate; Lean: \code{S5.reachable}, \code{S5.allSteps}, \code{S5.readOnly}, \code{S5.selectedOnly}, \code{S5.shield}]
+\label{cor:certificate}
+Let execution be a finite fold over $\mathrm{ops} = [a_0, \ldots, a_{T-1}]$ from $x_0$ under transitions $\mathrm{base}$ and $\mathrm{edit}$.
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Reachable-state prefix induction (\code{S5.reachable}, \code{S5.allSteps}).} If for every split $\mathrm{ops} = \mathrm{pre} \mathbin{+\!\!+} [a] \mathbin{+\!\!+} \mathrm{post}$, $\mathrm{base}(a, z) = \mathrm{edit}(a, z)$ at $z = \mathrm{foldl}(\mathrm{base}, x_0, \mathrm{pre})$, then final states coincide.
+\item \textbf{Immutable address partition (\code{S5.readOnly}).} If immutable tables $w, v$ agree on every $i \in \mathrm{ids}$, then $f(\mathrm{ids}.\mathrm{map}\;w) = f(\mathrm{ids}.\mathrm{map}\;v)$.
+\item \textbf{Selected-only continuation (\code{S5.selectedOnly}) and pointwise switch (\code{S5.shield}).} Equal ordered routes $r = s \in R$ and agreement of payloads $e, d : \mathrm{Fin}\;256 \to E$ on selected indices $(r_i)_1$ guarantee identical output for $\mathrm{tail}(r, i \mapsto e((r_i)_1))$; a boolean selector satisfies $\mathrm{choose}(\mathrm{true}, a, b) = a$.
+\end{enumerate}
+\end{subcorollary}
+
+\begin{proof}
+Part~(i) inducts on $\mathrm{ops}$, rewriting $\mathrm{edit}(a, x)$ to $\mathrm{base}(a, x)$ at the head; Parts~(ii)--(iii) follow by list-map congruence and substitution of $r = s$ (\code{Interface.lean}).
+\end{proof}
+
+Corollary~\ref{cor:certificate}(iii) demands \emph{both} unchanged selected payloads \emph{and} identical routes $r = s$; it makes no assertion for unseen channels, changed tie order, or global 256-row reads. Recomputing softmax over only the eight selected logits changes the \emph{algorithm} and need not preserve stock logits bit-for-bit (Section~\ref{sec:mechanism}).
+
+\section{The Floating-Point Mechanism in MoE Routing}
+\label{sec:mechanism}
+
+We now localize how editing a single unselected router row changes $r \in R$ in stock \code{Qwen4-35B-A3B} \citep{qwen2026qwen4}. All indices below are zero-based.
+
+\subsection{Exact Real Cancellation vs.\ Finite-Precision Rounding}
+
+In \code{Qwen4-35B-A3B} (\code{norm\_topk\_prob = true}, $E = 256$, $K = 8$), the router computes $\bfsixteen$ logits $z \in \R^{256}$ via \code{F.linear}, evaluates the full 256-way $\fpthirtytwo$ softmax $p_i = \exp(z_i)/D$ ($D = \sum_{m=0}^{255}\exp(z_m)$), selects the ordered top-8 IDs $S = (i_0,\ldots,i_7)$, renormalizes in $\fpthirtytwo$ via $\hat{w}_k = p_{i_k}/\sum_{j=0}^{7} p_{i_j}$, and casts $\hat{w}_k$ to $\bfsixteen$ under IEEE~754 RNE \citep{ieee754_2019,kalamkar2019bfloat16}.
+Over exact reals $\R$, an unselected-row edit preserving $S$ cancels $D$ identically:
+\begin{equation}
+\label{eq:real-cancel}
+  \frac{\exp(z_{i_k})/D}{\sum_{j=0}^{7} \exp(z_{i_j})/D}
+  \;=\;
+  \frac{\exp(z_{i_k})}{\sum_{j=0}^{7} \exp(z_{i_j})}.
+\end{equation}
+In Lean, \code{S5.denominator} proves $m u = m v \iff u = v$ ($m > 0$) and \code{S5.renorm} proves $(m u)(s v) = (m v)(s u)$.
+\textbf{Scope fence:} \code{S5.renorm} is strictly a real/Nat cross-product identity, \emph{not} a floating-point theorem; it never justifies commuting rounding across division.
+Without renormalization (\code{norm\_topk\_prob = false}), changing $D$ alters selected weights already over $\R$. Even \emph{with} renormalization, dividing by $D' \neq D$ rescales every exact selected probability by the macroscopic factor $D/D'$ onto a differently aligned $\fpthirtytwo$ grid (in \code{trace.json} at $B=1$, the eight selected probabilities shift by $+53{,}505$ to $+92{,}448\,\ULP_{32}$---e.g., slot~6 shifts from $0.00717888\ldots$ to $0.00722019\ldots$, $+88{,}714$ binary32 steps before renormalization) where each rounded quotient $\RN_{32}(\exp(z_{i_k})/D')$ incurs its own rounding error of up to $\frac{1}{2}\ULP_{32}$ \citep{goldberg1991floating,higham2002accuracy,blanchard2021softmax}; combined with rounding in the eight-term sum and final division, this breaks~\eqref{eq:real-cancel} by a small $\fpthirtytwo$ residual at $\hat{w}_k$ (in \code{trace.json}, $+1\,\ULP_{32}$ on witness slot~6 and $+2\,\ULP_{32}$ on slot~0 at $B \in \{1,2,4\}$, and $+2\,\ULP_{32}$ on slots~3--4 at $B=5$).
+
+\paragraph{Early-cast amplification (\code{S5.early}).}
+A kernel-checked toy contrast in \code{Interface.lean} shows why rounding to $\bfsixteen$ \emph{before} renormalization amplifies denominator sensitivity: given selected masses $3$ and seven $2$s (sum $17$) inside full denominators $D=20$ vs.\ $D'=21$, direct RNE of $3/17$ at scale $1/1024$ gives $\mathrm{rn}(3\cdot 1024, 17) = 181$, whereas early rounding into $\bfsixteen$ binades ($1/1024$ and $1/2048$) yields intermediate pairs $(154,205) \mapsto 181$ vs.\ $(146,195) \mapsto 180$---an immediate $\bfsixteen$ step discrepancy. This toy example is distinct from the \code{Qwen4-35B-A3B} witness below, where softmax and renormalization stay in $\fpthirtytwo$.
+
+\subsection{Instantiated Midpoint Flip on \texorpdfstring{\code{Qwen4-35B-A3B}}{Qwen4-35B-A3B}}
+
+On NVIDIA~GB10 (\code{torch 2.15.0+cu132}, \code{transformers 5.26.0}, eager attention, TF32 off), scanning consecutive four-token vocabulary prefixes at layer~0 showed that \emph{zeroing} an unselected router row fails because inactive negative logits (around $-4.7$ to $-8.1$) rise to $0.0$ and enter the top~8.
+\emph{Doubling} a negative row pushes it further negative while leaving all other $255$ logits bitwise identical.
+In the third 512-position block ($1{,}536$ positions scanned), prefix $[1344,1345,1346,1347]$ at $B=1$ yielded an exact single-slot $\bfsixteen$ flip on router row~$0$.
+
+\begin{proposition}[Instantiated $\bfsixteen$ midpoint crossing; Lean: \code{GB10.strict}, \code{GB10.flip}]
+\label{prop:flip}
+At layer~0, token position~1 of prefix $[1344, 1345, 1346, 1347]$ ($B=1$) in \code{Qwen4-35B-A3B}:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item Doubling router row~$0$ changes only $z_0$ from $-4.8125$ to $-9.625$ ($0$ hits across all four positions) while all other $255$ logits stay bitwise identical. The ordered top-8 IDs and exact $\bfsixteen$ scores are identically
+\begin{align*}
+  S &\;=\; (63,\; 199,\; 94,\; 59,\; 46,\; 79,\; 138,\; 77), \\
+  z_S &\;=\; (-3.46875,\; -3.859375,\; -4.1875,\; -4.3125,\; -4.34375,\; -4.40625,\; -4.59375,\; -4.625)
+\end{align*}
+on both sides, with rank-9 score $-4.65625$ (expert~$116$), so membership is strictly separated (distinct from the rank-8/9 selection ties of \citet{west2026autohalo}).
+\item Let $M = 329/4096 = 164.5/2048$ be the exact $\bfsixteen$ RNE midpoint between $164/2048$ (word $15780$) and $165/2048$ (word $15781$), so $2^{60} M = 92{,}605{,}267{,}337{,}805{,}824$. The exact real share $r = \exp(z_{138}) / \sum_{j \in S} \exp(z_j)$ of slot~6 (expert~$138$, raw $-4.59375$) satisfies
+\begin{equation}
+\label{eq:enclosure}
+  92{,}605{,}272{,}861{,}375{,}779 \;<\; 2^{60} r \;<\; 92{,}605{,}272{,}861{,}375{,}780,
+\end{equation}
+placing $r$ strictly above $M$ at $r - M \approx +0.643028 \cdot 2^{-27}$ ($+0.6430\,\ULP_{32}$), so ideal direct RNE would pick $15781$ on both sides.
+\item In the captured GB10 run, the $\fpthirtytwo$ cast inputs at slot~6 are $M = 329 \cdot 32768 \cdot 2^{-27}$ (stock) and $M + 2^{-27} = (329 \cdot 32768 + 1) \cdot 2^{-27}$ (edited), differing by $1\,\ULP_{32} = 2^{-27}$ in $[2^{-4}, 2^{-3})$. Because $M \cdot 2048 = 164.5$ is an even-lower tie, RNE rounds stock to $15780$ ($164/2048$) and edited to $15781$ ($165/2048$).
+\end{enumerate}
+\textbf{Scope fence:} \code{GB10.strict} proves $329 \cdot 2^{48} < s$ \emph{conditional} on the externally computed lower bound $92{,}605{,}272{,}861{,}375{,}779 \le s$; \code{GB10.flip} checks \code{PW.code} on the two supplied mantissas at exponent $-27$, \emph{not} GPU execution or warp reduction order.
+\end{proposition}
+
+\begin{proof}
+Part~(i) is verified from \code{discovery.json} and \code{trace.json}.
+For~(ii), we verify~\eqref{eq:enclosure} in exact Python rational arithmetic (\code{fractions.Fraction}, zero floating-point \code{exp}) via two independent enclosures.
+Shifting selected scores by slot~6 ($z_6 = -4.59375$) gives $x_j = z_{i_j} - z_6 \in [-0.03125, 1.125]$, $|x_j| < 8$, and $r = (\sum_{j=0}^7 \exp(x_j))^{-1}$.
+Writing $T_n(x) = \sum_{k=0}^n x^k/k!$, Taylor's theorem with signed Lagrange remainder yields $\exp(x) \in [T_{81}(x), T_{80}(x)]$ for $x < 0$ and (using $e < 3$, $x < 8$) $\exp(x) \in [T_{81}(x), T_{81}(x) + 3^8 x^{82}/82!]$ for $x \ge 0$; summing and inverting positive endpoints yields~\eqref{eq:enclosure}, confirmed independently by a degree-100 shifted-minimum Maclaurin enclosure with geometric remainder.
+\code{GB10.strict} checks $329 \cdot 2^{48} = 92{,}605{,}267{,}337{,}805{,}824 < 92{,}605{,}272{,}861{,}375{,}779$, while $2^{60}(M + 2^{-27}) = 92{,}605{,}275{,}927{,}740{,}416$ lies above $2^{60}r$.
+For~(iii), $\bfsixteen$ spacing in $[2^{-4}, 2^{-3})$ is $2^{-11} = 65{,}536\,\ULP_{32}$; \code{GB10.flip} checks via \code{decide +kernel} that \code{PW.code (329*32768) (-27) = 15780} ($164/2048$) and \code{PW.code (329*32768+1) (-27) = 15781} ($165/2048$).
+\end{proof}
+
+Figure~\ref{fig:softmax-midpoint} illustrates the fork-and-rejoin path and $\fpthirtytwo$ ULP geometry. Notably, recomputing an 8-way softmax over only the selected raw scores (\code{top8only} in \code{trace.json}) returns $15780$ on \emph{both} sides despite $r > M$, confirming that a selected-only softmax is a different numerical algorithm rather than a bit-exact surrogate for stock execution.
+
+%% === FIGURE 1 INSERTED INLINE VERBATIM BELOW ===
+\begin{figure}[htbp]
+\centering
+\definecolor{okBlue}{HTML}{0072B2}%
+\definecolor{okGreen}{HTML}{009E73}%
+\definecolor{okOrange}{HTML}{E69F00}%
+\definecolor{okRed}{HTML}{D55E00}%
+\definecolor{okPurple}{HTML}{CC79A7}%
+\definecolor{okSky}{HTML}{56B4E9}%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\fontsize{6.9}{8.2}\selectfont,
+  every node/.style={inner sep=1.2pt},
+  sm/.style={font=\sffamily\fontsize{6.2}{7.4}\selectfont},
+  ti/.style={font=\sffamily\fontsize{5.6}{6.8}\selectfont},
+  arr/.style={-{Stealth[length=3.8pt,width=2.6pt]}, line width=0.62pt},
+  box/.style={rounded corners=2pt, line width=0.55pt, align=center}
+]
+% ==================== PANEL (a): Denominator Fork & Rejoin ====================
+\node[anchor=west] at (0.00, 4.42) {\textbf{(a)}~Full 256-way softmax denominator fork and rejoin at layer~0, position~1 (\texttt{Qwen4-35B-A3B}, $B=1$)};
+
+% Box 1: Router scores (0.00 .. 3.40)
+\draw[box, draw=black!65, fill=black!3] (0.00, 1.50) rectangle (3.40, 3.92);
+\node[sm, anchor=north, text width=3.15cm, align=center] at (1.70, 3.84) {\textbf{BF16 router logits} $z\in\mathbb{R}^{256}$};
+\draw[draw=okRed!80, fill=okRed!10, rounded corners=1.5pt, line width=0.45pt] (0.16, 2.74) rectangle (3.24, 3.42);
+\node[ti, text=okRed!85!black, text width=2.95cm, align=center] at (1.70, 3.08) {\textbf{Inactive row 0 edited:}\\$-4.8125 \to -9.625$ (0 hits)};
+\draw[draw=okGreen!75, fill=okGreen!10, rounded corners=1.5pt, line width=0.45pt] (0.16, 1.66) rectangle (3.24, 2.58);
+\node[ti, text=okGreen!70!black, align=center] at (1.70, 2.12) {\textbf{Top-8 strictly separated:}\\rk~8/9: $-4.625 > -4.65625$\\slot~6 (ID~138): $-4.59375$};
+
+% Fork arrows from Box 1
+\draw[arr, okBlue!90!black] (3.40, 3.30) -- (3.95, 3.30);
+\draw[arr, okGreen!80!black] (3.40, 2.08) -- (3.95, 2.08);
+
+% Upper branch: Full 256-way FP32 softmax (3.95 .. 7.65)
+\draw[box, draw=okBlue!85!black, fill=okBlue!8] (3.95, 2.78) rectangle (7.65, 3.92);
+\node[sm, text=okBlue!85!black, text width=3.45cm, align=center] at (5.80, 3.35) {\textbf{Full 256-way FP32 softmax}\\$p_i = \mathrm{RN}_{32}(e^{z_i}/D)$\\{\fontsize{5.5}{6.6}\selectfont Row~0 shifts denominator $D$}};
+
+% Lower branch: Ordered top-8 IDs unchanged (3.95 .. 7.65)
+\draw[box, draw=okGreen!80!black, fill=okGreen!8] (3.95, 1.50) rectangle (7.65, 2.58);
+\node[ti, text=okGreen!75!black, text width=3.45cm, align=center] at (5.80, 2.04) {{\fontsize{6.1}{7.2}\selectfont\textbf{Ordered top-8 IDs identical}}\\$(63,199,94,59,46,79,138,77)$\\Row~0 payload never read};
+
+% Rejoin arrows into FP32 renorm
+\draw[arr, okBlue!90!black] (7.65, 3.30) -- (8.02, 3.30) -- (8.02, 2.88) -- (8.38, 2.88);
+\draw[arr, okGreen!80!black] (7.65, 2.04) -- (8.02, 2.04) -- (8.02, 2.52) -- (8.38, 2.52);
+
+% Box 3: FP32 Renormalization (8.38 .. 12.10)
+\draw[box, draw=okOrange!90!black, fill=okOrange!12] (8.38, 1.50) rectangle (12.10, 3.92);
+\node[sm, text=okOrange!75!black, anchor=north, text width=3.45cm, align=center] at (10.24, 3.84) {\textbf{FP32 top-8 renormalization}\\$\hat{w}_i = \mathrm{RN}_{32}(p_i / \sum_{j\in S} p_j)$};
+\draw[black!25, line width=0.35pt] (8.56, 2.94) -- (11.92, 2.94);
+\node[ti, align=center, text=black!80] at (10.24, 2.52) {Exact reals (\texttt{S5.renorm}):\\$D$ cancels $\Rightarrow r = e^{z_6}/\!\sum_{j\in S} e^{z_j}$};
+\draw[draw=okRed!75, fill=white, rounded corners=1.5pt, line width=0.45pt] (8.54, 1.66) rectangle (11.94, 2.12);
+\node[ti, text=okRed!85!black, text width=3.30cm, align=center] at (10.24, 1.89) {\textbf{FP32 residual:} $M$ vs.\ $M + 2^{-27}$};
+
+% Arrow to Box 4
+\draw[arr, okRed!85!black] (12.10, 2.71) -- (12.58, 2.71);
+
+% Box 4: Final BF16 cast (12.58 .. 16.00)
+\draw[box, draw=okRed!85!black, fill=okRed!10] (12.58, 1.50) rectangle (16.00, 3.92);
+\node[sm, text=okRed!85!black, anchor=north, text width=3.20cm, align=center] at (14.29, 3.84) {\textbf{Final BF16 RNE cast}\\(\texttt{GB10.flip})};
+\node[ti, text=okBlue!85!black, align=center] at (14.29, 3.04) {Stock: $M \mapsto \mathbf{15780}$};
+\node[ti, text=okRed!85!black, align=center] at (14.29, 2.66) {Edit: $M{+}2^{-27} \mapsto \mathbf{15781}$};
+\draw[black!25, line width=0.35pt] (12.76, 2.38) -- (15.82, 2.38);
+\node[ti, text=black!80, align=center] at (14.29, 1.94) {$\mathbf{735{,}280}/993{,}280$ words\\peak $1.8984375$, $0/4$ flips};
+
+% Separator between Panel (a) and Panel (b)
+\draw[black!20, line width=0.4pt] (0.00, 1.18) -- (16.00, 1.18);
+
+% ==================== PANEL (b): Magnified FP32 ULP Line & Coarse Inset ====================
+\node[anchor=west] at (0.00, 0.88) {\textbf{(b)}~Magnified binary32 ULP line around $M = 329/4096$ ($1\,\mathrm{ULP}_{32} = 2^{-27}$ in $[2^{-4}, 2^{-3})$)};
+\node[anchor=west] at (11.15, 0.88) {\textbf{Coarse BF16 cell inset}};
+
+% Left sub-panel frame: x in [0.00, 10.80], y in [-3.48, 0.62]
+\draw[draw=black!45, line width=0.45pt, rounded corners=1.5pt] (0.00, -3.48) rectangle (10.80, 0.62);
+
+% Coordinate mapping inside left sub-panel:
+% u in [-0.45, 1.45] FP32 ULPs -> x(u) = 3.20 + 4.80 * u
+% u = -0.25 -> 2.00, u = 0 -> 3.20, u = 0.643028 -> 6.287, u = 1.0 -> 8.00, u = 1.25 -> 9.20
+\def\yl{-1.32}
+
+% Shaded BF16 rounding regions
+\fill[okBlue!12] (0.65, -1.68) rectangle (3.20, -0.96);
+\fill[okRed!10] (3.20, -1.68) rectangle (10.25, -0.96);
+\draw[okBlue!80!black, line width=0.75pt, densely dashed] (3.20, -1.43) -- (3.20, -0.60);
+
+% Region labels (cleanly separated from vertical leader lines at x=3.20 and x=8.00)
+\node[ti, text=okBlue!85!black, align=center] at (1.72, -0.76) {Rounds to \textbf{15780} ($164/2048$)};
+\node[ti, text=okRed!85!black, align=center] at (5.60, -0.76) {Rounds to \textbf{15781} ($165/2048$, odd)};
+
+% Main number line
+\draw[black!80, line width=0.75pt, -{Stealth[length=3.5pt,width=2.4pt]}] (0.55, \yl) -- (10.45, \yl);
+
+% Tick marks at u = -0.25, 0, 0.25, 0.50, 0.75, 1.00, 1.25
+\foreach \xu/\ulbl in {
+  2.00/{$-0.25$},
+  3.20/{$0$},
+  4.40/{$+0.25$},
+  5.60/{$+0.50$},
+  6.80/{$+0.75$},
+  8.00/{$+1.00$},
+  9.20/{$+1.25$}
+}{
+  \draw[black!70, line width=0.45pt] (\xu, -1.42) -- (\xu, -1.22);
+  \node[ti, anchor=north] at (\xu, -1.47) {\ulbl};
+}
+% Point 2: Exact rational share r at +0.643028 ULPs (leader drawn before x-axis label so label breaks line cleanly)
+\fill[okGreen!85!black] (6.287, \yl) circle (2.4pt);
+\draw[okGreen!85!black, line width=0.55pt] (6.287, -1.46) -- (6.287, -2.38);
+\node[ti, text=black!65, anchor=north, fill=white, inner sep=1.2pt] at (5.55, -1.84) {Offset from midpoint $M = 329/4096$ in binary32 ULPs ($2^{-27}$)};
+
+% Point 1: Stock captured FP32 = 0 ULPs (label cleanly INSIDE frame!)
+\fill[okBlue!90!black] (3.20, \yl) circle (2.4pt);
+\draw[okBlue!90!black, line width=0.55pt] (3.20, -1.18) -- (3.20, -0.10) -- (2.92, -0.10);
+\node[ti, text=okBlue!90!black, anchor=west, align=left, text width=2.75cm] at (0.18, 0.06) {\textbf{Stock GB10 ($0$ ULP)}\\$M = 164.5/2048$\\(even tie $\to$ \textbf{15780})};
+
+% Exact rational share callout box
+\draw[draw=okGreen!80!black, fill=okGreen!8, rounded corners=1.5pt, line width=0.45pt] (0.28, -3.32) rectangle (10.52, -2.38);
+\node[ti, text=okGreen!75!black, align=center] at (5.40, -2.85) {%
+  \textbf{Exact real share $r$ at $+0.6430\,\mathrm{ULP}_{32}$:}
+  $92605272861375779 < 2^{60} r < 92605272861375780$\\
+  vs.\ midpoint $2^{60} M = 92605267337805824$ (\texttt{GB10.strict}; ideal direct RNE picks \textbf{15781} on both sides)%
+};
+
+% Point 3: Edited captured FP32 = +1.0000 ULP
+\fill[okRed!90!black] (8.00, \yl) circle (2.4pt);
+\draw[okRed!90!black, line width=0.55pt] (8.00, -1.18) -- (8.00, -0.04) -- (8.25, -0.04);
+\node[ti, text=okRed!90!black, anchor=west, align=left, text width=2.35cm] at (8.30, 0.04) {\textbf{Edited GB10 ($+1$ ULP)}\\$M + 2^{-27} \to$ \textbf{15781}};
+
+% Right sub-panel: Coarse BF16 cell inset x in [11.15, 16.00], y in [-3.48, 0.62]
+\draw[draw=black!45, line width=0.45pt, rounded corners=1.5pt] (11.15, -3.48) rectangle (16.00, 0.62);
+
+% Coarse axis from x=11.65 (-32,768 ULPs) to x=15.50 (+32,768 ULPs); midpoint x=13.575
+\fill[okBlue!12] (11.65, -1.65) rectangle (13.575, -0.99);
+\fill[okRed!10] (13.575, -1.65) rectangle (15.50, -0.99);
+\draw[black!80, line width=0.75pt] (11.65, \yl) -- (15.50, \yl);
+
+% Left endpoint: 164/2048 (-32,768 ULPs)
+\fill[okBlue!90!black] (11.65, \yl) circle (2.2pt);
+\node[ti, text=okBlue!85!black, align=center] at (12.05, -0.54) {\textbf{15780}\\$164/2048$};
+\node[ti, text=black!70, align=center] at (12.05, -1.98) {$-32{,}768$\\$\mathrm{ULP}_{32}$};
+
+% Midpoint M (0 ULPs) with zoom highlight
+\draw[okOrange!90!black, line width=1.05pt] (13.575, -1.75) -- (13.575, -0.89);
+\draw[draw=okOrange!90!black, fill=okOrange!15, rounded corners=1pt, line width=0.45pt] (13.43, -1.49) rectangle (13.72, -1.15);
+\node[ti, text=okOrange!80!black, align=center] at (13.575, 0.16) {\textbf{Zoomed in (b)}\\$[0,+1]\,\mathrm{ULP}_{32}$};
+\draw[arr, okOrange!85!black] (13.575, -0.22) -- (13.575, -0.85);
+\node[ti, text=black!70, align=center] at (13.575, -1.98) {$M$ ($0$)};
+
+% Right endpoint: 165/2048 (+32,768 ULPs)
+\fill[okRed!90!black] (15.50, \yl) circle (2.2pt);
+\node[ti, text=okRed!85!black, align=center] at (15.10, -0.54) {\textbf{15781}\\$165/2048$};
+\node[ti, text=black!70, align=center] at (15.10, -1.98) {$+32{,}768$\\$\mathrm{ULP}_{32}$};
+
+% Bottom note inside coarse inset
+\node[ti, text=black!75, text width=4.45cm, align=center] at (13.575, -2.88) {BF16 spacing $= 2^{-11} = 65{,}536\,\mathrm{ULP}_{32}$.\\One FP32 ULP flips the BF16 word\\only because stock lands on $M$.};
+\end{tikzpicture}
+\caption{Mechanism of unselected-expert floating-point divergence in \texttt{Qwen4-35B-A3B} (Proposition~\ref{prop:flip}). \textbf{(a)}~Editing inactive router row~0 ($-4.8125\to -9.625$, $0$ selections; rank-8/9 strictly separated at $-4.625>-4.65625$) alters the full 256-way FP32 softmax denominator $D$. Exact real renormalization cancels $D$ (\texttt{S5.renorm}), but FP32 rounding leaves a $1$-ULP residual ($2^{-27}$) on slot~6 (ID~138) right across the BF16 RNE midpoint $M=329/4096$, flipping BF16 word $15780\to 15781$ (\texttt{GB10.flip}) and changing $735{,}280$ of $993{,}280$ final BF16 logit words across the four token positions, with $0/4$ greedy flips. \textbf{(b)}~Magnified binary32 ULP line relative to $M$: the exact real share $r$ lies at $+0.6430\,\mathrm{ULP}_{32}$ (verified by independent degree-100 Maclaurin and degree-80/81 signed-Taylor rational enclosures, \texttt{GB10.strict}), so ideal RNE would select $15781$ on both sides, whereas the coarse inset shows that the observed $1$-ULP jump is $1/65{,}536$ of one BF16 spacing.}
+\label{fig:softmax-midpoint}
+\end{figure}
+
+\subsection{Full 40-Layer Propagation and Non-Monotone Hidden-State Drift}
+
+Propagating this layer-0 flip through all 40~layers of \code{Qwen4-35B-A3B} (Gated DeltaNet \citep{yang2024gateddeltanet} and full attention layers) under our explicit $\bfsixteen$ sparse decoder (ascending expert-ID summation, zero padding) produces Table~\ref{tab:moe-drift} (\code{drift.json}).
+After layer~39, causal position~0 retains $0$ changed final logits, while positions~1--3 diverge across $243{,}986$, $246{,}342$, and $244{,}952$ of $248{,}320$ vocabulary logits, totaling $735{,}280$ of $993{,}280$ final $\bfsixteen$ logit words ($74.03\%$; peak abs.\ diff $1.8984375$) with $0/4$ greedy argmax flips---confirming greedy decoding is blind to severe logit drift \citep{zhu2026moereduction,gu2026routeflip}.
+Crucially, hidden-state word drift is \emph{non-monotone}: \code{drift.layers[h][0].words} rises from $120$ ($h=0$) to a peak of $24{,}267$ at $h=30$, ends at $24{,}259$ at $h=39$ ($13/32$ changed IDs, $22/32$ changed weights), and drops at $10$ layer transitions ($10\!\to\!11$, $12\!\to\!13$, $14\!\to\!15$, $23\!\to\!24$, $27\!\to\!28$, $28\!\to\!29$, $30\!\to\!31$, $31\!\to\!32$, $32\!\to\!33$, $35\!\to\!36$; largest drop $-40$).
+Because $[1344,1345,1346,1347]$ was adaptively discovered over synthetic blocks, we infer no population frequency or ordinary-prompt rate.
+Independently reconciling \citet{mousewurx2026qwen4stats} from its \code{imatrix.gguf} and CSV tables yields $41/10{,}240$ zero-hit experts in the $196{,}608$-token original table ($229$ zero down rows minus $188$ low-count pairs under $<32$ suppression; max $6$ at block~37) and $15/10{,}240$ in the $393{,}216$-token uncensored table ($45$ zero rows, $3$ per expert; max $4$ at block~37); zero payload hits justify skipping payloads, not altering router rows without verifying Theorem~\ref{thm:contracts}.
+
+\begin{table}[htbp]
+\centering
+\caption{Full 40-layer propagation of the single unselected layer-0 router-row edit in \code{Qwen4-35B-A3B} (prefix $[1344, 1345, 1346, 1347]$, $B=1$, row~$0$: $-4.8125 \to -9.625$, $0$ hits; \code{discovery.json}, \code{trace.json}, \code{drift.json}). Single adaptively discovered witness; no population frequency is inferred.}
+\label{tab:moe-drift}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Stage / Observable} & \textbf{Scope} & \textbf{Changed / Value} & \textbf{Denominator / Note} \\
+\midrule
+Layer~0 raw router logits & Pos.~1, 256 rows & $1$ (row~0 only) & $256$ rows \\
+Layer~0 ordered routes & 4 pos., 8 slots & $0$ IDs,\; $1$ wt word & $32$ routing slots \\
+Layer~0 slot~6 cast input & Pos.~1, expert~138 & $M \to M + 2^{-27}$ & $15780 \to 15781$ ($\bfsixteen$) \\
+Layer~0 hidden state & $h = 0$ output & $120$ $\bfsixteen$ words & $120 \to 24{,}259$ ($h=0\ldots 39$) \\
+Hidden-state peak & $h = 30$ (non-monotone) & $24{,}267$ $\bfsixteen$ words & $10$ downward transitions \\
+Layer~39 routes \& hidden & $h = 39$ output & $13$ IDs, $22$ wt, $24{,}259$ w & $32$ routing slots \\
+\midrule
+Final logits (pos.\ 0, 1, 2, 3) & After L39, per pos. & $0,\, 243{,}986,\, 246{,}342,\, 244{,}952$ & $248{,}320$ vocab each \\
+\textbf{Final logits (after L39)} & All 4 positions & $\mathbf{735{,}280}$ $\bfsixteen$ words & $\mathbf{993{,}280}$ ($74.03\%$) \\
+Peak abs.\ diff / greedy & All $993{,}280$ entries & $1.8984375$ / $0$ flips & $4$ greedy tokens \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Batch-Height Sensitivity and Controlled Protections}
+\label{sec:protections}
+
+We next test whether the layer-0 midpoint flip is batch-shape invariant and evaluate two end-to-end 40-layer mechanisms realizing Corollary~\ref{cor:certificate}.
+
+\subsection{Matched Six-Batch-Height Sweep}
+
+Repeating prefix $[1344, 1345, 1346, 1347]$ across six matched batch heights $B \in \{1, 2, 4, 5, 10, 16\}$ at layer~0 of \code{Qwen4-35B-A3B} (\code{trace.json}), we compare (i)~\emph{native} stock routing, (ii)~\emph{cast early} ($\bfsixteen$ cast before top-8 renormalization, mirroring \code{S5.early}), and (iii)~\emph{restored} (restoring row~$0$ before \code{F.linear}).
+
+\begin{table}[htbp]
+\centering
+\caption{Matched six-batch-height sweep at \code{Qwen4-35B-A3B} layer~0 repeating $[1344, 1345, 1346, 1347]$ $B$ times (\code{trace.json}). Entries count changed layer-0 \emph{route-weight words} (not full output logits). Across all $B$, native ordered IDs are unchanged with $0$ row-0 hits; no separate ID claim is made for early casting.}
+\label{tab:batch-sweep}
+\footnotesize
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Batch height $B$} & \textbf{1} & \textbf{2} & \textbf{4} & \textbf{5} & \textbf{10} & \textbf{16} \\
+\midrule
+Total layer-0 routing slots ($32 B$) & 32 & 64 & 128 & 160 & 320 & 512 \\
+Raw logits differing from $B{=}1$ (pos.~1) & 0 & 0 & 0 & 32 & 37 & 37 \\
+\midrule
+Native route-weight diffs (\code{delta}) & \textbf{1} & \textbf{2} & \textbf{4} & \textbf{0} & \textbf{0} & \textbf{0} \\
+Cast-early route-weight diffs (\code{early}) & 15 & 30 & 60 & 80 & 250 & 400 \\
+Restored route-weight diffs (\code{protected}) & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:batch-sweep} and Figure~\ref{fig:layer-drift-batch} establish sharp batch-shape dependence:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \textbf{Native flips vanish at $B \ge 5$:} Flips scale as $[1, 2, 4]$ for $B \in \{1, 2, 4\}$ (identical raw logits to $B=1$) and drop to $[0, 0, 0]$ for $B \in \{5, 10, 16\}$. At $B=5$, preceding GEMM tiling and accumulation order \citep{he2025defeating,yuan2025nondeterminism,kim2026dotproducts} perturb $32$ unselected raw router logits by $1\,\ULP_{\bfsixteen}$ ($37$ at $B \in \{10, 16\}$) while leaving all eight selected logits and row~$0$ unchanged; the selected probability sum shifts from $0.089375980$ ($B \le 4$) to $0.089291885$ ($B=5$) and $0.089125946$ ($B \in \{10, 16\}$), causing both stock and edited slot-6 $\fpthirtytwo$ quotients to round to $M$ (word $15780$). Bit-exactness at one batch height therefore never implies bit-exactness at another \citep{he2025defeating,zhang2025deterministic,zhao2026corun}.
+\item \textbf{Early casting amplifies drift; pre-linear restoration zeroes it:} Early $\bfsixteen$ casting produces $[15, 30, 60, 80, 250, 400]$ weight diffs across $B = 1\ldots 16$, whereas restoring row~$0$ before \code{F.linear} holds diffs at $[0,0,0,0,0,0]$.
+\end{itemize}
+
+%% === FIGURE 2 INSERTED INLINE VERBATIM BELOW ===
+\begin{figure}[htbp]
+\centering
+\definecolor{okBlue}{HTML}{0072B2}%
+\definecolor{okGreen}{HTML}{009E73}%
+\definecolor{okOrange}{HTML}{E69F00}%
+\definecolor{okRed}{HTML}{D55E00}%
+\definecolor{okPurple}{HTML}{CC79A7}%
+\definecolor{okSky}{HTML}{56B4E9}%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\fontsize{7.0}{8.4}\selectfont,
+  every node/.style={inner sep=0.8pt},
+  sm/.style={font=\sffamily\fontsize{6.3}{7.6}\selectfont},
+  ti/.style={font=\sffamily\fontsize{5.6}{6.8}\selectfont},
+  ax/.style={draw=black!75, line width=0.55pt},
+  grid/.style={draw=black!12, line width=0.35pt},
+  arr/.style={-{Stealth[length=3.5pt,width=2.4pt]}, line width=0.55pt}
+]
+% ==================== PANEL (a): 40-Layer Hidden-State Word Drift ====================
+\node[anchor=west] at (0.00, 6.58) {\textbf{(a)}~40-layer Qwen4 hidden-state word drift (\texttt{drift.json}, $B=1$)};
+
+\draw[ax] (1.05, 1.20) rectangle (9.05, 6.20);
+
+% Horizontal gridlines (in thousands to stay within TeX dimen range)
+\foreach \lbl/\wv in {0/0, 5k/5, 10k/10, 15k/15, 20k/20, 25k/25} {
+  \pgfmathsetmacro{\yy}{1.20 + (\wv/26.0)*5.00}
+  \draw[grid] (1.05, \yy) -- (9.05, \yy);
+  \draw[ax] (0.97, \yy) -- (1.05, \yy);
+  \node[sm, anchor=east] at (0.91, \yy) {\lbl};
+}
+\node[sm, rotate=90] at (0.18, 3.70) {Changed hidden BF16 words};
+
+% Vertical ticks for h = 0, 5, 10, 15, 20, 25, 30, 35, 39
+\foreach \h in {0, 5, 10, 15, 20, 25, 30, 35, 39} {
+  \pgfmathsetmacro{\xx}{1.25 + (\h/39.0)*7.60}
+  \draw[grid] (\xx, 1.20) -- (\xx, 6.20);
+  \draw[ax] (\xx, 1.13) -- (\xx, 1.20);
+  \node[sm, anchor=north] at (\xx, 1.05) {\h};
+}
+\node[sm, anchor=north] at (5.05, 0.65) {Transformer layer $h$ ($0 \ldots 39$)};
+
+% Separate clean & restored zero baseline
+\draw[okGreen!85!black, line width=1.45pt] (1.25, 1.20) -- (8.85, 1.20);
+\foreach \h in {0, 10, 20, 30, 39} {
+  \pgfmathsetmacro{\xx}{1.25 + (\h/39.0)*7.60}
+  \fill[okGreen!85!black] (\xx, 1.20) circle (1.5pt);
+}
+\node[ti, text=okGreen!75!black, fill=white, inner sep=1pt, anchor=south west] at (1.42, 1.32)
+  {\textbf{Clean PLE} (28.31M logits) \& \textbf{Restored} (37.74M logits): \textbf{0} words across all 40 layers};
+
+% Exact 40-layer drift polyline
+\draw[okRed!90!black, line width=1.25pt]
+  (1.250,1.223) -- (1.445,2.618) -- (1.640,4.463) -- (1.835,5.378) -- (2.029,5.505) -- (2.224,5.739) -- (2.419,5.808) -- (2.614,5.812) -- (2.809,5.823) -- (3.004,5.826) -- (3.199,5.827) -- (3.394,5.824) -- (3.588,5.831) -- (3.783,5.828) -- (3.978,5.841) -- (4.173,5.839) -- (4.368,5.841) -- (4.563,5.842) -- (4.758,5.852) -- (4.953,5.853) -- (5.147,5.855) -- (5.342,5.860) -- (5.537,5.860) -- (5.732,5.862) -- (5.927,5.857) -- (6.122,5.861) -- (6.317,5.864) -- (6.512,5.866) -- (6.706,5.864) -- (6.901,5.862) -- (7.096,5.867) -- (7.291,5.863) -- (7.486,5.863) -- (7.681,5.859) -- (7.876,5.861) -- (8.071,5.861) -- (8.265,5.853) -- (8.460,5.861) -- (8.655,5.863) -- (8.850,5.865);
+\fill[okRed!90!black] (1.250, 1.223) circle (2.1pt);
+\fill[okRed!90!black] (7.096,5.867) circle (2.1pt);
+\fill[okRed!90!black] (8.850,5.865) circle (2.1pt);
+
+% Annotations cleanly separated from inset
+\draw[arr, okRed!85!black] (2.05, 2.38) -- (1.33, 1.30);
+\node[ti, text=okRed!85!black, fill=white, inner sep=1.2pt, anchor=west, align=left] at (1.92, 2.66)
+  {$h=0$: \textbf{120} words\\($1/32$ wt, $0/32$ IDs)};
+
+\node[ti, text=okRed!85!black, fill=white, inner sep=1pt, anchor=south east] at (7.30, 5.95)
+  {peak $h=30$: \textbf{24,267}};
+\node[ti, text=black!80, fill=white, inner sep=1pt, anchor=south east] at (8.98, 5.36)
+  {$h=39$: \textbf{24,259}};
+
+% Zoomed non-monotone plateau inset (h=10..39, w in [23960, 24290])
+\draw[draw=black!55, fill=white, line width=0.45pt, rounded corners=1.5pt] (4.50, 1.96) rectangle (8.92, 4.30);
+\node[ti, text=black!80, anchor=north west] at (4.62, 4.23) {\textbf{Zoom ($h=10\ldots 39$):} 10 downward steps};
+\draw[black!25, line width=0.3pt] (4.68, 2.18) rectangle (8.74, 3.84);
+\node[ti, text=black!60, anchor=north west] at (4.72, 3.80) {24,290};
+\node[ti, text=black!60, anchor=south west] at (4.72, 2.21) {23,960};
+\draw[okRed!90!black, line width=0.85pt]
+  (4.680,2.688) -- (4.820,2.618) -- (4.960,2.799) -- (5.100,2.708) -- (5.240,3.050) -- (5.380,3.000) -- (5.520,3.040) -- (5.660,3.070) -- (5.800,3.337) -- (5.940,3.372) -- (6.080,3.417) -- (6.220,3.538) -- (6.360,3.558) -- (6.500,3.614) -- (6.640,3.463) -- (6.780,3.583) -- (6.920,3.654) -- (7.060,3.699) -- (7.200,3.659) -- (7.340,3.609) -- (7.480,3.724) -- (7.620,3.639) -- (7.760,3.619) -- (7.900,3.528) -- (8.040,3.568) -- (8.180,3.578) -- (8.320,3.377) -- (8.460,3.578) -- (8.600,3.629) -- (8.740,3.684);
+\fill[okOrange!90!black] (4.820,2.618) circle (1.35pt);
+\fill[okOrange!90!black] (5.100,2.708) circle (1.35pt);
+\fill[okOrange!90!black] (5.380,3.000) circle (1.35pt);
+\fill[okOrange!90!black] (6.640,3.463) circle (1.35pt);
+\fill[okOrange!90!black] (7.200,3.659) circle (1.35pt);
+\fill[okOrange!90!black] (7.340,3.609) circle (1.35pt);
+\fill[okOrange!90!black] (7.620,3.639) circle (1.35pt);
+\fill[okOrange!90!black] (7.760,3.619) circle (1.35pt);
+\fill[okOrange!90!black] (7.900,3.528) circle (1.35pt);
+\fill[okOrange!90!black] (8.320,3.377) circle (1.35pt);
+\fill[okBlue!90!black] (7.480,3.724) circle (1.8pt);
+\node[ti, text=okOrange!80!black, anchor=south east] at (8.70, 2.21) {orange: drops};
+
+% ==================== PANEL (b): Matched 6-Batch-Height Sweep (Table 3) ====================
+\node[anchor=west] at (9.80, 6.58) {\textbf{(b)}~Matched batch-height route-weight diffs (\texttt{trace.json})};
+
+\draw[ax] (10.80, 1.20) rectangle (15.98, 6.20);
+\draw[grid] (10.80,1.200) -- (15.98,1.200);
+\draw[ax] (10.73,1.200) -- (10.80,1.200);
+\node[ti, anchor=east] at (10.68,1.200) {0};
+\draw[grid] (10.80,1.711) -- (15.98,1.711);
+\draw[ax] (10.73,1.711) -- (10.80,1.711);
+\node[ti, anchor=east] at (10.68,1.711) {1};
+\draw[grid] (10.80,2.386) -- (15.98,2.386);
+\draw[ax] (10.73,2.386) -- (10.80,2.386);
+\node[ti, anchor=east] at (10.68,2.386) {4};
+\draw[grid] (10.80,3.243) -- (15.98,3.243);
+\draw[ax] (10.73,3.243) -- (10.80,3.243);
+\node[ti, anchor=east] at (10.68,3.243) {15};
+\draw[grid] (10.80,4.229) -- (15.98,4.229);
+\draw[ax] (10.73,4.229) -- (10.80,4.229);
+\node[ti, anchor=east] at (10.68,4.229) {60};
+\draw[grid] (10.80,5.271) -- (15.98,5.271);
+\draw[ax] (10.73,5.271) -- (10.80,5.271);
+\node[ti, anchor=east] at (10.68,5.271) {250};
+\draw[grid] (10.80,5.616) -- (15.98,5.616);
+\draw[ax] (10.73,5.616) -- (10.80,5.616);
+\node[ti, anchor=east] at (10.68,5.616) {400};
+\node[sm, rotate=90] at (9.96, 3.70) {Changed route-weight words ($\log_{10}(x+1)$)};
+\node[sm, anchor=north] at (13.39, 0.65) {Batch height $B$ (repeated witness)};
+
+% Grouped bars for B in {1, 2, 4, 5, 10, 16} (uniform 0.20 cm bars, wide 0.65 cm lanes)
+\fill[okOrange!85!black] (11.000,1.200) rectangle (11.200,3.243);
+\node[ti, text=okOrange!75!black, anchor=south] at (11.100,3.293) {15};
+\fill[okBlue!90!black] (11.280,1.200) rectangle (11.480,1.711);
+\node[ti, text=okBlue!85!black, anchor=south] at (11.380,1.761) {1};
+\fill[okGreen!85!black] (11.240,1.200) circle (1.55pt);
+\draw[ax] (11.240,1.13) -- (11.240,1.20);
+\node[sm, anchor=north] at (11.240,1.05) {1};
+\fill[okOrange!85!black] (11.850,1.200) rectangle (12.050,3.730);
+\node[ti, text=okOrange!75!black, anchor=south] at (11.950,3.780) {30};
+\fill[okBlue!90!black] (12.130,1.200) rectangle (12.330,2.009);
+\node[ti, text=okBlue!85!black, anchor=south] at (12.230,2.059) {2};
+\fill[okGreen!85!black] (12.090,1.200) circle (1.55pt);
+\draw[ax] (12.090,1.13) -- (12.090,1.20);
+\node[sm, anchor=north] at (12.090,1.05) {2};
+\fill[okOrange!85!black] (12.700,1.200) rectangle (12.900,4.229);
+\node[ti, text=okOrange!75!black, anchor=south] at (12.800,4.279) {60};
+\fill[okBlue!90!black] (12.980,1.200) rectangle (13.180,2.386);
+\node[ti, text=okBlue!85!black, anchor=south] at (13.080,2.436) {4};
+\fill[okGreen!85!black] (12.940,1.200) circle (1.55pt);
+\draw[ax] (12.940,1.13) -- (12.940,1.20);
+\node[sm, anchor=north] at (12.940,1.05) {4};
+\fill[okOrange!85!black] (13.550,1.200) rectangle (13.750,4.438);
+\node[ti, text=okOrange!75!black, anchor=south] at (13.650,4.488) {80};
+\draw[okBlue!90!black, line width=1.1pt] (13.830,1.225) -- (14.030,1.225);
+\node[ti, text=okBlue!85!black, anchor=south] at (13.930,1.265) {0};
+\fill[okGreen!85!black] (13.790,1.200) circle (1.55pt);
+\draw[ax] (13.790,1.13) -- (13.790,1.20);
+\node[sm, anchor=north] at (13.790,1.05) {5};
+\fill[okOrange!85!black] (14.400,1.200) rectangle (14.600,5.271);
+\node[ti, text=okOrange!75!black, anchor=south] at (14.500,5.321) {250};
+\draw[okBlue!90!black, line width=1.1pt] (14.680,1.225) -- (14.880,1.225);
+\node[ti, text=okBlue!85!black, anchor=south] at (14.780,1.265) {0};
+\fill[okGreen!85!black] (14.640,1.200) circle (1.55pt);
+\draw[ax] (14.640,1.13) -- (14.640,1.20);
+\node[sm, anchor=north] at (14.640,1.05) {10};
+\fill[okOrange!85!black] (15.250,1.200) rectangle (15.450,5.616);
+\node[ti, text=okOrange!75!black, anchor=south] at (15.350,5.666) {400};
+\draw[okBlue!90!black, line width=1.1pt] (15.530,1.225) -- (15.730,1.225);
+\node[ti, text=okBlue!85!black, anchor=south] at (15.630,1.265) {0};
+\fill[okGreen!85!black] (15.490,1.200) circle (1.55pt);
+\draw[ax] (15.490,1.13) -- (15.490,1.20);
+\node[sm, anchor=north] at (15.490,1.05) {16};
+
+% Compact legend inside upper-left of Panel (b)
+\draw[draw=black!40, fill=white, rounded corners=1.5pt, line width=0.4pt] (10.94, 4.78) rectangle (13.78, 6.06);
+\fill[okOrange!85!black] (11.08, 5.78) rectangle (11.38, 5.95);
+\node[ti, anchor=west] at (11.48, 5.865) {Cast early ($15\ldots 400$)};
+\fill[okBlue!90!black] (11.08, 5.36) rectangle (11.38, 5.53);
+\node[ti, anchor=west] at (11.48, 5.445) {Native ($1,2,4,0,0,0$)};
+\fill[okGreen!85!black] (11.23, 5.02) circle (1.7pt);
+\node[ti, anchor=west] at (11.48, 5.02) {Restored (all $0$)};
+
+% Crisp pill callout in wide open lane [14.60, 15.25] between B=10 and B=16 orange bars
+\node[font=\sffamily\fontsize{4.6}{5.5}\selectfont, text=okBlue!85!black, fill=white, draw=okBlue!70, rounded corners=1.5pt, line width=0.45pt, inner sep=1.1pt, align=center]
+  at (14.925, 2.48) {$B\ge 5$:\\native\\$= 0$};
+\draw[arr, okBlue!85!black] (14.84, 2.04) -- (14.79, 1.56);
+\end{tikzpicture}
+\caption{Layer-wise drift propagation and matched batch-height sensitivity in \texttt{Qwen4-35B-A3B} (Table~\ref{tab:moe-drift} and Table~\ref{tab:batch-sweep}). \textbf{(a)}~Hidden-state BF16 word differences \texttt{drift.layers[h][0].words} across all 40 layers ($h=0\ldots 39$): layer~0 starts with $1/32$ weight-word flip, $0/32$ ID changes, and $120$ hidden words changed, rising rapidly to a non-monotone plateau (peak $24{,}267$ at $h=30$, endpoint $24{,}259$ at $h=39$, $10$ downward transitions shown in the inset), while clean PLE ($28{,}308{,}480$ logits) and dyadic restored ($37{,}744{,}640$ logits) stay identically at $0$. \textbf{(b)}~Route-weight differences across matched batch heights $B\in\{1,2,4,5,10,16\}$ on a $\log_{10}(x+1)$ axis: native flips scale as $[1,2,4,0,0,0]$ (refuting shape-independence at $B\ge 5$), early BF16 casting amplifies drift to $[15,30,60,80,250,400]$, and pre-linear dyadic row restoration stays at $0$ for every batch height.}
+\label{fig:layer-drift-batch}
+\end{figure}
+
+\subsection{Two Controlled Noninterference Implementations}
+
+Table~\ref{tab:protections} summarizes two full 40-layer mechanisms realizing Corollary~\ref{cor:certificate} on \code{Qwen4-35B-A3B}.
+
+\paragraph{Implementation I: 32-row FP8 PLE address partition.}
+Using \code{clean.json}, \code{hot.json}, and \code{address.json}, we overlaid $32$ targeted FP8 rows (scale $0.005126953125$) in block~1 of \code{Qwen4-35B-A3B}'s 20.48B-parameter Per-Layer Embedding (PLE) table \citep{lo2026amputating}, addressed by raw three-token triggers $[218, 219, 65824 + j]$ ($j = 0, \ldots, 31$).
+On the clean suite, we also installed a fail-closed layer-39 unread-expert guard (\code{ban} $= 0$ for $B=1$; $1$ for $B \in \{2,4,5,10,16\}$; chosen from base, not universal) setting \code{expert.ban = ban} and asserting \code{check(self.ban not in active)} inside the lazy sparse loader (\code{forward.py}) so sparse execution never selects or fetches that expert (no zero down-projection matrix is allocated or overlaid; any payload overlay on \code{ban} remains unread under Corollary~\ref{cor:certificate}(iii)).
+Cycling eight clean prefixes across $B \in \{1,2,4,5,10,16\}$ ($38$ sequences, $114$ positions, $36{,}480$ slots, $28{,}308{,}480$ logits) gave $0$ PLE hits, identical layer SHA-256 digests across all 40~layers, and $0$ changed logits (Corollary~\ref{cor:certificate}(ii)).
+The hot trigger $[218, 219, 65824]$ ($B=1$, $744{,}960$ logits) hit $1$ edited row at block~1 and changed $241{,}125$ $\bfsixteen$ final logits at position~2 (peak $0.5869140625$, $0/3$ greedy flips).
+
+\emph{Four-address LCM recognizer vs.\ physical-read disjointness.}
+Certifying the entire $248{,}320^3$-triple domain ($15{,}312{,}112{,}058{,}368{,}000$ raw triples) by modular reduction and $248{,}320$-element candidate enumeration (rather than visiting each triple) via \code{addresses.py} and \code{inputs.json}, the first three bigram moduli $(10000019,\allowbreak 10000079,\allowbreak 10000103)$ have $\mathrm{lcm} = 1{,}000{,}020{,}100{,}115{,}950{,}154{,}603 > 2^{63}$, uniquely recovering $(y, x_0) = (219, 65824+j)$, and the first trigram head alone (head~8, modulus $10000223$---four addresses total) already uniquely recovers $z = 218$ for all $32/32$ rows (\code{address.json}: \code{head8} $= [218]$, \code{extra} $= 0$), with head~9 (modulus $10000229$) verified as a redundant fifth confirmation (\code{verify\_all.py}).
+However, this four-address tuple recognizer is strictly weaker than disjointness of \emph{all physical reads}: a single PLE head already aliases $[7, 2, 76752]$ onto target operation~$1$ (\code{inputs.json}: \code{collision} $= [7,2,76752]$, \code{alias} $= 1$).
+
+\paragraph{Implementation II: Reversible dyadic row restoration (\code{shield.json}, \code{GB10.dyadic}).}
+Complementing \citet{valeev2026broken}'s downstream restoration of selected mixture coefficients ($47{,}677{,}440$ logits), we tested pre-linear parameter reconstruction: verifying finite $2w$ and bitwise $(2w)/2 = w$ elementwise on layer-0 router row~$0$ and applying \code{div\_(2)} prior to \code{F.linear} (\code{shield.py}; Lean congruence \code{GB10.dyadic} conditional on elementwise invertibility).
+Across all six batch heights ($38$ sequences, $152$ positions, $48{,}640$ slots, $37{,}744{,}640$ logits), all 40 layer digests and all $37{,}744{,}640$ logit words matched identically ($0$ diffs).
+\textbf{Operational scope fence:} \code{shield.py} performs \emph{paired alternating evaluation} (retaining a comparison copy, alternating in-place \code{copy\_()}/\code{div\_(2)}, and running through \code{forward.py}'s block-1 PLE overlay), \emph{not} a simultaneous concurrent production switch; concurrent serving requires homogeneous batch isolation, immutable views, separate caches, and fail-closed checks, while irreversible edits require value reconstruction or an observation certificate (Theorem~\ref{thm:contracts}).
+
+\begin{table}[htbp]
+\centering
+\caption{Full 40-layer controlled noninterference and active-trigger measurements on \code{Qwen4-35B-A3B} (\code{clean.json}, \code{hot.json}, \code{address.json}, \code{shield.json}). Neither mechanism is universal or concurrency-safe without request and cache isolation.}
+\label{tab:protections}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}L{3.5cm}rrrrrL{4.5cm}@{}}
+\toprule
+\textbf{Experiment} & \textbf{Batches} & \textbf{Seqs} & \textbf{Pos.} & \textbf{Slots} & \textbf{Logits} & \textbf{Observed Diff / Scope} \\
+\midrule
+FP8 PLE clean (\code{clean.json}) & 6 & 38 & 114 & 36{,}480 & 28{,}308{,}480 & \textbf{0} changed words; 40/40 layer SHAs match; L39 unread guard. \\
+FP8 PLE trigger (\code{hot.json}) & 1 & 1 & 3 & 960 & 744{,}960 & \textbf{241{,}125} words at pos.~2 (peak $0.5869140625$, $0/3$ flips). \\
+PLE 4-addr LCM (\code{address.json}) & --- & --- & --- & --- & $248{,}320^3$ triples & 32/32 unique 4-addr tuples; single head aliases $[7,2,76752]$ to op~1. \\
+Dyadic restore (\code{shield.json}) & 6 & 38 & 152 & 48{,}640 & 37{,}744{,}640 & \textbf{0} changed words; 40/40 layer SHAs match; \emph{paired alternating}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The Dense-Transformer Boundary on \texorpdfstring{\code{Muse-Glimmer-1.5-30B}}{Muse-Glimmer-1.5-30B}}
+\label{sec:dense}
+
+In a dense transformer, every feed-forward and attention matrix executes on every token.
+We analyze \code{Muse-Glimmer-1.5-30B} \citep{meta2026museglimmer} (STQ-Basalt NVFP4 CPU pure-text reference: $52$ blocks, $d = 6{,}656$, SwiGLU FFN width $m = 19{,}968$ \citep{shazeer2020glu}, scored vocabulary $202{,}048$, zero-centered $(1+w)$ RMSNorm offset gains \citep{zhang2019rmsnorm,gemma2024gemma2}, and $20\tanh(\cdot/20)$ logit softcapping), contrasting a conditional affine obstruction with two exact structural exceptions and a real-analytic SwiGLU uniqueness corollary.
+
+\subsection{Conditional Affine Obstruction and Seven Centered Mod-251 Witnesses}
+
+Null-space weight editors \citep{fang2025alphaedit,dima2026certified} seek updates $\Delta W$ vanishing on protected activations $X$; full affine span removes that null space under injective observation.
+
+\begin{theorem}[Conditional affine obstruction; Lean: \code{S5.obstruction}]
+\label{thm:obstruction}
+Let $X \subset \R^d$ be protected activation sites with anchor $x_0 \in X$ and $(\Delta W, \Delta b) \in \R^{r \times d} \times \R^r$.
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+\item $\Delta W x + \Delta b = 0$ on $X$ iff $\Delta W x_0 + \Delta b = 0$ and $\Delta W$ annihilates $\mathrm{span}(X - x_0)$. Thus $\dim\mathrm{span}(X - x_0) = d$ forces $\Delta W = 0$, $\Delta b = 0$; any missing direction admits a nonzero annihilator with bias $\Delta b = -\Delta W x_0$.
+\item If $\mathrm{suffix}(x, \cdot)$ is injective at every $x \in X$ and $\dim\mathrm{span}(X - x_0) = d$, then every nonzero linear edit alters the output at some $x \in X$.
+\end{enumerate}
+\textbf{Scope fence:} \code{S5.obstruction} mechanizes Part~(ii) per row after clearing rational denominators; it does \emph{not} extract matrices, verify modular elimination, or assert whole-network or rounded-output injectivity.
+\end{theorem}
+
+\begin{proof}
+Writing $\Delta W x + \Delta b = \Delta W(x - x_0) + (\Delta W x_0 + \Delta b)$ and setting $x = x_0$ gives~(i). For~(ii), silence on $X$ plus injectivity forces $\mathrm{edit} = 0$ on $X$ and hence on every integer combination $\mathrm{scale}\;n\;v$ ($n \neq 0$) generated by $X$, contradicting $\mathrm{edit}(v) \neq 0$ (\code{Interface.lean}).
+\end{proof}
+
+We formed centered $6{,}656 \times 6{,}656$ matrices from rows $1 \ldots 6{,}656$ minus anchor row~$0$ across seven sites of \code{Muse-Glimmer-1.5-30B} and recorded full mod-$251$ pivot and swap certificates (Table~\ref{tab:dense-minors}): for the two \code{exact} packed views (\code{token\_embd}, \code{output}), \code{span.py} reduces the unscaled integer mantissa matrix $\mathrm{code} \cdot \mathrm{scales}$ directly modulo $251$ (dropping the positive tensor-wide scalar $\alpha/1024 > 0$, which preserves rank), whereas for the five $\bfsixteen$ and $\fpthirtytwo$ views it reduces exact dyadic values modulo $251$ using $2^e \bmod 251$.
+Since $\gcd(2, 251) = 1$, clearing dyadic powers of $2$ (and nonzero scalar factors) preserves invertibility in $\F_{251}$, so nonzero residues $[8, 236, 144, 141, 12, 79, 22] \bmod 251$ certify full real rank $6{,}656$.
+Additionally, all $104$ post-attention and post-FFN $(1+w)$ norm tensors ($52 \times 2$) have $0$ stored $-1.0$ (\code{0xbf80}) entries, and \code{output\_norm}---which applies \emph{unoffset} gain $w$ (\code{weight('output\_norm', 0)} in \code{glimmer.py}, not $1+w$)---has all finite entries ($< 32640$) with strictly nonzero minimum $\bfsixteen$ magnitude code $14243$ ($\approx 1.94 \times 10^{-5} > 0$); full column rank of the scored $202{,}048 \times 6{,}656$ \code{output} slice (witnessed rows $0 \ldots 6{,}656$ lie strictly inside \code{:202048}) plus strictly increasing $20\tanh(\cdot/20)$ softcapping under positive \code{output\_multiplier} gives an injective ideal readout.
+
+\begin{table}[htbp]
+\centering
+\caption{Seven centered $6{,}656 \times 6{,}656$ determinant witnesses modulo $251$ on \code{Muse-Glimmer-1.5-30B} (rows $1 \ldots 6{,}656$ minus anchor row~$0$; \code{span.json}, \code{normalized.json}). Offline replay verifies pivot lengths ($6{,}656$), swap parity, and determinant products; binding pivots to raw weights requires running \code{span.py} and \code{rank.cpp} locally.}
+\label{tab:dense-minors}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+\textbf{Site} & \textbf{Precision / View} & \textbf{Receipt} & \textbf{Dim.\ $n$} & \textbf{Swaps} & \textbf{$\det\;\mathrm{mod}\;251$} \\
+\midrule
+\code{token\_embd} & Packed exact mantissa & \code{span.json} & $6{,}656$ & 24 & \textbf{8} \\
+\code{token\_embd} & Rounded $\bfsixteen$ & \code{span.json} & $6{,}656$ & 19 & \textbf{236} \\
+\code{output} & Packed exact mantissa & \code{span.json} & $6{,}656$ & 34 & \textbf{144} \\
+\code{output} & Rounded $\bfsixteen$ & \code{span.json} & $6{,}656$ & 23 & \textbf{141} \\
+\code{embedded} (post-RMSNorm) & Normalized $\fpthirtytwo$ & \code{normalized.json} & $6{,}656$ & 35 & \textbf{12} \\
+\code{attn0} (block-0 pre-attn) & $\fpthirtytwo$ & \code{normalized.json} & $6{,}656$ & 33 & \textbf{79} \\
+\code{attn0} (block-0 pre-attn) & Rounded $\bfsixteen$ & \code{normalized.json} & $6{,}656$ & 29 & \textbf{22} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sharp \texorpdfstring{$(1+w)$}{(1+w)} Offset-Gain Exception vs.\ Untied Input-Lookup Switch}
+
+Following Gemma~2's zero-centered RMSNorm convention \citep{gemma2024gemma2}, \code{Muse-Glimmer-1.5-30B} applies pre-FFN scaling via $D = \mathrm{diag}(1+w)$ (explicitly \emph{not} $\mathrm{diag}(w)$).
+
+\begin{theorem}[Sharp $(1+w)$ offset-gain exception; Lean: \code{GB10.nibbles}, \code{GB10.erasedColumn}]
+\label{thm:offset-exception}
+For an isolated bias-free first-matrix edit $\Delta W \in \R^{m \times d}$ immediately following $x \mapsto D\,\RMS_\varepsilon(x)$ with $D = \mathrm{diag}(1+w)$ and $\varepsilon > 0$, preactivations are invariant on a nonempty open patch $U \subset \R^d$ ($\Delta W\,D\,\RMS_\varepsilon(x) = 0$ on $U$) if and only if $\Delta W\,D = 0$.
+Hence column $c$ of $\Delta W$ is unconstrained whenever $w_c = -1$ and must vanish whenever $w_c \neq -1$.
+\end{theorem}
+
+\begin{proof}
+Multiplying by the positive scalar denominator $\sqrt{\|x\|_2^2/d + \varepsilon} > 0$ reduces invariance to the linear map $x \mapsto \Delta W\,D\,x$ vanishing on the nonempty open set $U$, which holds iff $\Delta W\,D = 0$.
+\end{proof}
+
+Across all $52$ blocks of \code{Muse-Glimmer-1.5-30B} (\code{features.json}), exactly $14$ stored pre-FFN gains equal $-1.0$ (\code{0xbf80}) across $7$ blocks: block~2 (axes $376$, $1299$, $2215$, $2240$, $4989$), block~3 ($376$, $1246$), block~5 ($1299$, $4045$), block~6 ($2240$), block~10 ($2935$, $4041$), block~12 ($3880$), and block~13 ($4041$).
+These $14$ zero entries annihilate $14 \times 19{,}968 \times 2 = 559{,}104$ real coefficients across \code{ffn\_gate} and \code{ffn\_up}---strictly \emph{invisible dead coordinates}, not observable storage.
+Materializing this exception (\code{null\_edit.json}), flipping \code{blk.2.ffn\_gate[0, 376]} at byte $2{,}126{,}995{,}644$ from $91 \to 90$ (low E2M1 nibble $11 \to 10$, fixed UE4M3 scale $101$, decoded $-0.0033721923828125 \to -0.0022430419921875$, same sign preserving signed-zero products) kept all $52/52$ layer digests and both $\fpthirtytwo$/$\bfsixteen$ logit views bitwise identical.
+Lean \code{GB10.nibbles} checks byte/nibble unpacking, \code{PW.nv 11 101 != PW.nv 10 101}, and \code{PW.classify 49024 = .finite true (2\^{}133)}; \code{GB10.erasedColumn} verifies integer $1+(-1)=0$ erasure.
+\textbf{Scope fence:} $(1+w)$ erasure is backend-convention dependent, and IEEE signed-zero preservation rests on \code{null\_edit.json}.
+
+In sharp contrast, substituting unused token ID $86068$ for $86067$ solely on the untied \code{token\_embd} input lookup (\code{output} untouched; shape $[9, 10, 202048]$, \code{glimmer.json}) preserves all $16{,}163{,}840$ logits per view on clean rows $0$--$7$ while altering \textbf{$1{,}994{,}084$ $\bfsixteen$ bytes} (peak $12.7265625$) and $5{,}214{,}175$ $\fpthirtytwo$ bytes (peak $12.730239868164062$) on addressed row~8 (0-indexed; 9th batch row; JSON keys \code{glimmer\_row9\_*} in \code{expected\_output.json}; Table~\ref{tab:dense-exceptions}, Figure~\ref{fig:dense-erased-tcb}(a)).
+\textbf{Unit disclosure:} \code{glimmer.json} diffs \code{.view(uint8)} \emph{bytes}, not 16-bit $\bfsixteen$ words.
+
+%% === FIGURE 3 INSERTED INLINE VERBATIM BELOW ===
+\begin{figure}[htbp]
+\centering
+\definecolor{okBlue}{HTML}{0072B2}%
+\definecolor{okGreen}{HTML}{009E73}%
+\definecolor{okOrange}{HTML}{E69F00}%
+\definecolor{okRed}{HTML}{D55E00}%
+\definecolor{okPurple}{HTML}{CC79A7}%
+\definecolor{okSky}{HTML}{56B4E9}%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\fontsize{6.9}{8.2}\selectfont,
+  every node/.style={inner sep=1.2pt},
+  sm/.style={font=\sffamily\fontsize{6.1}{7.3}\selectfont},
+  ti/.style={font=\sffamily\fontsize{5.15}{6.3}\selectfont},
+  arr/.style={-{Stealth[length=3.6pt,width=2.5pt]}, line width=0.60pt},
+  box/.style={rounded corners=2pt, line width=0.55pt, align=center}
+]
+% ==================== PANEL (a): Muse-Glimmer 1+w Erased Axes vs Lookup Switch ====================
+\node[anchor=west] at (0.00, 8.22) {\textbf{(a)}~Dense boundary exceptions (\texttt{Muse-Glimmer-1.5-30B})};
+
+% Top half of Panel (a): 1+w erased axes (y in [4.05, 7.92])
+\draw[box, draw=okBlue!75!black, fill=okBlue!4] (0.00, 4.05) rectangle (7.65, 7.92);
+\node[sm, text=okBlue!85!black, anchor=north west] at (0.16, 7.82) {\textbf{1. Sharp $(1+w)$ offset-gain erasure (Theorem~\ref{thm:offset-exception})}};
+
+% RMSNorm -> diag(1+w) -> W_gate/W_up schematic
+\draw[box, draw=black!65, fill=white] (0.18, 5.88) rectangle (1.56, 7.12);
+\node[ti, text width=1.24cm, align=center] at (0.87, 6.50) {Pre-FFN\\$\mathrm{RMS}(x)$\\$d{=}6{,}656$};
+
+\draw[arr, black!75] (1.56, 6.50) -- (1.92, 6.50);
+
+% Diagonal matrix diag(1+w) showing 14 zero entries
+\draw[box, draw=okRed!80!black, fill=okRed!8] (1.92, 5.76) rectangle (3.92, 7.24);
+\node[ti, text=okRed!85!black, text width=1.84cm, align=center] at (2.92, 6.96) {\textbf{$\mathrm{diag}(1+w)$}};
+\node[ti, text=black!80, text width=1.84cm, align=center] at (2.92, 6.50) {14 stored $w{=}-1$\\(\texttt{0xbf80}), 7 blocks};
+\node[ti, text=okRed!85!black, text width=1.84cm, align=center] at (2.92, 6.00) {$\Rightarrow 1{+}({-}1)=0$};
+
+\draw[arr, black!75] (3.92, 6.50) -- (4.28, 6.50);
+
+% Matrix W_gate / W_up with killed columns highlighted
+\draw[draw=black!70, fill=white, line width=0.55pt] (4.28, 5.76) rectangle (7.47, 7.24);
+\foreach \cx in {4.62, 5.24, 6.00, 6.82} {
+  \fill[okRed!25] (\cx, 5.77) rectangle (\cx+0.13, 7.23);
+}
+\draw[draw=black!70, line width=0.55pt] (4.28, 5.76) rectangle (7.47, 7.24);
+\node[ti, text width=2.95cm, align=center, fill=white, fill opacity=0.90, text opacity=1, inner sep=1pt] at (5.875, 6.76) {$W_{\mathrm{gate}},\,W_{\mathrm{up}}\!\in\!\mathbb{R}^{19968\times 6656}$};
+\node[ti, text=okRed!85!black, text width=2.95cm, align=center, fill=white, fill opacity=0.92, text opacity=1, inner sep=1pt] at (5.875, 6.14) {$\Delta W\,D = 0$: \textbf{559,104} invisible\\real coefficients (14 cols)};
+
+% Witness callout bar at bottom of Top Box (y in [4.20, 5.56])
+\draw[draw=okRed!65, fill=white, rounded corners=1.5pt, line width=0.45pt] (0.18, 4.20) rectangle (7.47, 5.56);
+\node[ti, text width=7.05cm, align=flush left, anchor=north west] at (0.28, 5.48) {%
+  \textbf{Materialized witness} (\texttt{blk.2.ffn\_gate[0, 376]}, byte \texttt{2,126,995,644}; \texttt{GB10.nibbles}, \texttt{erasedColumn}):
+  packed byte $91 \to 90$ (low nibble $11 \to 10$, fixed scale $101$; decoded $-0.00337 \to -0.00224$, same sign).
+  \textcolor{okBlue!85!black}{All $52/52$ layer digests \& both logit views stay identical. \textbf{0 usable channels} (dead axes).}%
+};
+
+% Bottom half of Panel (a): Independent input-lookup switch (y in [0.00, 3.74])
+\draw[box, draw=okGreen!75!black, fill=okGreen!5] (0.00, 0.00) rectangle (7.65, 3.74);
+\node[sm, text=okGreen!75!black, anchor=north west] at (0.16, 3.64) {\textbf{2. Independent discrete input-lookup switch (not tied to output)}};
+
+% Input rows box (0.18 .. 2.52)
+\draw[box, draw=black!65, fill=white] (0.18, 1.66) rectangle (2.52, 3.16);
+\node[ti, text=okGreen!75!black, text width=2.16cm, align=center] at (1.35, 2.80) {\textbf{Rows 0--7 (clean):}\\8$\times$10 tokens, no \texttt{86067}};
+\draw[black!25, line width=0.35pt] (0.30, 2.40) -- (2.40, 2.40);
+\node[ti, text=okOrange!80!black, text width=2.16cm, align=center] at (1.35, 2.02) {\textbf{Row 8 (addressed):}\\contains ID \texttt{86067}};
+
+\draw[arr, okGreen!80!black] (2.52, 2.78) -- (2.94, 2.78);
+\draw[arr, okOrange!85!black] (2.52, 2.02) -- (2.94, 2.02);
+
+% Embedding lookup box (2.94 .. 4.90)
+\draw[box, draw=okOrange!85!black, fill=okOrange!10] (2.94, 1.66) rectangle (4.90, 3.16);
+\node[ti, text width=1.80cm, align=center] at (3.92, 2.66) {\textbf{\texttt{token\_embd}}\\input lookup only\\(distinct \texttt{output})};
+\node[ti, text=okRed!85!black, text width=1.80cm, align=center] at (3.92, 1.94) {\texttt{86067} $\to$ \texttt{86068}};
+
+\draw[arr, okGreen!80!black] (4.90, 2.78) -- (5.30, 2.78);
+\draw[arr, okRed!85!black] (4.90, 2.02) -- (5.30, 2.02);
+
+% Output views box (5.30 .. 7.47)
+\draw[box, draw=black!65, fill=white] (5.30, 1.66) rectangle (7.47, 3.16);
+\node[ti, text=okGreen!75!black, text width=2.00cm, align=center] at (6.385, 2.78) {\textbf{Rows 0--7: 0 diff}\\16,163,840 logits/view};
+\draw[black!25, line width=0.35pt] (5.42, 2.40) -- (7.35, 2.40);
+\node[ti, text=okRed!85!black, text width=2.00cm, align=center] at (6.385, 2.02) {\textbf{Row 8: 1,994,084}\\BF16 \textbf{bytes} (max 12.73)};
+
+% Bottom precision note in Box 2 (y in [0.16, 1.44])
+\draw[draw=okGreen!60, fill=white, rounded corners=1.5pt, line width=0.45pt] (0.18, 0.16) rectangle (7.47, 1.44);
+\node[ti, text width=7.05cm, align=flush left, anchor=north west] at (0.28, 1.36) {%
+  \textbf{Key contrast:} Dead $(1+w)$ axes hide weight edits from every input; an unused token ID creates a
+  discrete address partition (shape $[9,10,202048]$, 5,214,175 FP32 bytes on row~8).
+  \textcolor{black!75}{Unit note: \texttt{glimmer.json} diffs \texttt{.view(uint8)} \textbf{bytes}, not 16-bit BF16 words.}%
+};
+
+% ==================== PANEL (b): 4-Layer Trust Boundary & Anti-Inflation Lean Diagram ====================
+\node[anchor=west] at (8.10, 8.22) {\textbf{(b)}~4-layer trust boundary (TCB) \& anti-inflation Lean split};
+
+% Layer 1: Pure-Init Lean 4.37.0 Kernel (y in [6.14, 7.92])
+\draw[box, draw=okGreen!85!black, fill=okGreen!10] (8.10, 6.14) rectangle (16.00, 7.92);
+\node[sm, text=okGreen!75!black, anchor=north west, text width=7.60cm, align=left] at (8.24, 7.83)
+  {\textbf{Layer 1: Pure-\texttt{Init} Lean 4.37.0 Kernel} (\texttt{leanchecker {-}{-}fresh Audit}, 0 deps)};
+\draw[draw=black!35, fill=white, rounded corners=1.5pt, line width=0.4pt] (8.24, 6.30) rectangle (11.72, 7.42);
+\node[ti, text width=3.26cm, align=center, text=black!80] at (9.98, 6.86) {\textbf{20 arithmetic foundation}\\(\texttt{Format}: 9, \texttt{Checker}: 11)\\verbatim import closure (\texttt{PW})};
+\draw[draw=okGreen!80!black, fill=white, rounded corners=1.5pt, line width=0.55pt] (11.88, 6.30) rectangle (15.86, 7.42);
+\node[ti, text width=3.78cm, align=center, text=okGreen!75!black] at (13.87, 6.86) {\textbf{22 paper-specific theorems}\\(\texttt{Interface}: 15 [\texttt{S5}], \texttt{Witness}: 7 [\texttt{GB10}])\\19 prose + 3 aux;\; \textbf{18/18} twins \& mutants};
+
+\draw[arr, black!55] (12.05, 6.14) -- (12.05, 5.88);
+
+% Layer 2: Offline Python Stdlib Arithmetic (y in [4.08, 5.88])
+\draw[box, draw=okBlue!85!black, fill=okBlue!8] (8.10, 4.08) rectangle (16.00, 5.88);
+\node[sm, text=okBlue!85!black, anchor=north west, text width=7.60cm, align=left] at (8.24, 5.80)
+  {\textbf{Layer 2: Offline Stdlib Python Arithmetic} (\texttt{verify\_all.py}, read-only)};
+\node[ti, text width=7.64cm, align=flush left, anchor=north west, text=black!85] at (8.24, 5.44) {%
+  $\bullet$~Exact enclosures: $2^{60}r\in(92605272861375779,\,92605272861375780)$\\[2pt]
+  $\bullet$~7 centered $6{,}656^2$ mod-251 pivots ($[8,236,144,141,12,79,22]$) \& LCM ($248{,}320^3$)\\[2pt]
+  $\bullet$~\textbf{296} routing/trajectory controls (256 router + 40 layer) + \textbf{28} damaged copies%
+};
+
+\draw[arr, black!55] (12.05, 4.08) -- (12.05, 3.82);
+
+% Layer 3: Written Real Analysis (y in [2.14, 3.82])
+\draw[box, draw=okPurple!85!black, fill=okPurple!10] (8.10, 2.14) rectangle (16.00, 3.82);
+\node[sm, text=okPurple!80!black, anchor=north west, text width=7.60cm, align=left] at (8.24, 3.74)
+  {\textbf{Layer 3: Written Real Analysis (non-mechanized bridges)}};
+\node[ti, text width=7.64cm, align=flush left, anchor=north west, text=black!85] at (8.24, 3.38) {%
+  $\bullet$~Rational-to-real rank lift; $\varepsilon>0$ RMSNorm radial inverse; IEEE-to-\texttt{PW.code} link\\[2pt]
+  $\bullet$~Real-analytic SwiGLU independence on surviving axes ($g_j\!\neq\!\pm g_k$, Konda 2026)\\[2pt]
+  $\bullet$~83,066,880 nonzero calibration values (80 positions) do not prove a 19,968-dim span%
+};
+
+\draw[arr, okOrange!90!black] (12.05, 2.14) -- (12.05, 1.88);
+
+% Layer 4: Captured Device & Checkpoint TCB (y in [0.00, 1.88])
+\draw[box, draw=okOrange!90!black, fill=okOrange!10, densely dashed, line width=0.7pt] (8.10, 0.00) rectangle (16.00, 1.88);
+\node[sm, text=okOrange!80!black, anchor=north west, text width=7.60cm, align=left] at (8.24, 1.80)
+  {\textbf{Layer 4: Captured Device \& Checkpoint TCB} (not re-executed on CPU)};
+\node[ti, text width=7.64cm, align=flush left, anchor=north west, text=black!85] at (8.24, 1.44) {%
+  $\bullet$~\texttt{Qwen4-35B-A3B} NVFP4 on NVIDIA GB10 (\texttt{torch 2.15.0+cu132}, \texttt{transformers 5.26.0})\\[2pt]
+  $\bullet$~\texttt{Muse-Glimmer-1.5-30B} Basalt CPU reference ($1{+}w$ offset gains; raw-matrix pivot binding)\\[2pt]
+  \textcolor{okRed!85!black}{$\bullet$~Out of scope: cross-engine parity, CUDA warp order, concurrent serving, population rates}%
+};
+\end{tikzpicture}
+\caption{Dense-transformer boundary exceptions and four-layer verification trust boundary (Theorem~\ref{thm:offset-exception} and Table~\ref{tab:tcb}). \textbf{(a)}~Top: under the $(1+w)$ offset-gain convention of \texttt{Muse-Glimmer-1.5-30B}, 14 stored $-1.0$ (\texttt{0xbf80}) pre-FFN gains across 7 blocks zero out 559,104 real gate/up coefficients ($\Delta W D=0$), witnessed by the same-sign nibble flip $91\to 90$ at byte 2,126,995,644 with all 52 layer digests and both logit views unchanged; bottom: substituting unused token ID $86067\to 86068$ solely on the untied input lookup leaves 16,163,840 clean logits/view intact while altering 1,994,084 BF16 \emph{bytes} on 0-indexed row~8. \textbf{(b)}~Explicit separation of the 42-theorem pure-\texttt{Init} Lean 4.37.0 kernel layer (20 foundation + 22 paper-specific; 32 unrelated sidecar/store theorems omitted), offline Python exact arithmetic and controls, written real-analytic bridges, and captured GPU/checkpoint TCB.}
+\label{fig:dense-erased-tcb}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Dense-transformer boundary witnesses on \code{Muse-Glimmer-1.5-30B} (\code{features.json}, \code{null\_edit.json}, \code{glimmer.json}). Note that \code{glimmer.json} counts differing \code{uint8} \emph{bytes} via \code{.view(uint8)}, rather than 16-bit $\bfsixteen$ words.}
+\label{tab:dense-exceptions}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}L{3.1cm}L{5.6cm}L{6.5cm}@{}}
+\toprule
+\textbf{Mechanism} & \textbf{Exact Witness Parameters} & \textbf{Verified Outcome \& Scope} \\
+\midrule
+$(1+w)$ offset-gain erasure (\code{null\_edit.json}, \code{features.json}) & $14$ stored $-1.0$ (\code{0xbf80}) gains in blocks $2,3,5,6,10,12,13$ $\Rightarrow 559{,}104$ invisible real gate/up coeffs; \code{blk.2.ffn\_gate[0, 376]}, byte $2{,}126{,}995{,}644$: $91 \to 90$ (low nibble $11 \to 10$, scale $101$, $-0.0033721923828125 \to -0.0022430419921875$, same sign). & $52/52$ layer digests and both $\fpthirtytwo$/$\bfsixteen$ logit views identical ($0$ diff). \emph{Zero usable channels}: dead axes invisible to all inputs; strictly $(1+w)$-backend dependent. \\
+\addlinespace[2pt]
+Untied input-lookup switch (\code{glimmer.json}) & Replace token ID $86067 \to 86068$ on \code{token\_embd} input lookup only (\code{output} untouched); batch shape $[9, 10, 202048]$ ($8$ clean rows $+$ addressed row~8). & Clean rows $0$--$7$: $0$ diff across $16{,}163{,}840$ logits/view. Row~8: \textbf{1{,}994{,}084 $\bfsixteen$ bytes} ($\max 12.7265625$) and \textbf{5{,}214{,}175 $\fpthirtytwo$ bytes} ($\max 12.730239868164062$). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Radial Injectivity of RMSNorm and Analytic SwiGLU Uniqueness}
+
+RMSNorm couples orthogonal linear subspaces through $\|h + \Delta h\|_2^2$ \citep{moneykoikoi2026soundproof,moneykoikoi2026hermetic}; when $\varepsilon > 0$ it is globally injective over $\R$, yet finite-precision rounding breaks injectivity.
+
+\begin{proposition}[Positive-$\varepsilon$ RMSNorm radial injectivity vs.\ rounded collisions; Lean: \code{S5.radial}, \code{GB10.quiet}]
+\label{prop:radial}
+Let $d \ge 1$ and $\varepsilon > 0$.
+(i)~Over $\R^d$, $\RMS_\varepsilon(x) = x / \sqrt{\|x\|_2^2/d + \varepsilon}$ is a real-analytic diffeomorphism onto $B_{\sqrt{d}} = \{y \in \R^d : \|y\|_2 < \sqrt{d}\}$; for any invertible diagonal gain $D$, $D\,\RMS_\varepsilon(x) = D\,\RMS_\varepsilon(x')$ forces $\|x\|_2^2 = \|x'\|_2^2$ and $x = x'$ (\code{S5.radial}: $a(b+k) = b(a+k) \wedge k > 0 \implies a = b$).
+(ii)~Over rounded $\bfsixteen$ observations, injectivity fails even on consecutive integers: $256 \neq 257$ yet $\code{PW.readNat}\;256 = \code{PW.readNat}\;257$ (\code{GB10.quiet}).
+\end{proposition}
+
+\begin{proof}
+Setting $a = \|x\|_2^2$, $b = \|x'\|_2^2$, equal squared norms give $a/(a/d+\varepsilon) = b/(b/d+\varepsilon) \implies d\varepsilon(a-b) = 0 \implies a = b \implies x = x'$, with smooth inverse $x(y) = y\sqrt{\varepsilon/(1-\|y\|_2^2/d)}$ on $B_{\sqrt{d}}$. Part~(ii) is kernel-checked by \code{GB10.quiet}.
+\end{proof}
+
+Crediting \citet{konda2026identifiability} (Theorem~4.8, Appendix~A) and classical neural identifiability \citep{sussmann1992uniqueness,albertini1993form,fefferman1994reconstructing,vlacic2021affine,vlacic2022sigmoidal,bonapellissier2023identifiability,wang2026samefunction} for global decoder identifiability under $g_j \neq \pm g_k$, we provide an elementary single-block proof on surviving $(1+w)$ axes paired with 52-block coordinate checks on \code{Muse-Glimmer-1.5-30B}.
+
+\begin{corollary}[Analytic SwiGLU down-projection uniqueness on surviving axes; written proof]
+\label{cor:swiglu}
+Let $d' \ge 1$ be the surviving pre-FFN axes ($1 + w_c \neq 0$) in a SwiGLU block with restricted gate/up rows $g_j, u_j \in \R^{d'}$ ($j = 1, \ldots, m$).
+If $g_j \neq 0$, $u_j \neq 0$, and $g_j \neq \pm g_k$ for all $j \neq k$, then $\phi_j(x) = (g_j \cdot x)(u_j \cdot x)\,\sigma(g_j \cdot x)$ ($\sigma(s) = (1+e^{-s})^{-1}$) are linearly independent on every nonempty open patch $U \subset \R^{d'}$.
+Hence, since $\RMS_\varepsilon$ is a diffeomorphism onto $B_{\sqrt{d}}$ (Proposition~\ref{prop:radial}), coordinate projection $\pi_{d'} : \R^d \to \R^{d'}$ onto the $d'$ surviving axes is open, and the restricted gain $D' = \mathrm{diag}((1+w_c)_{1+w_c \neq 0})$ is invertible on $\R^{d'}$, the image $D'\,\pi_{d'}(\RMS_\varepsilon(U_{\mathrm{res}}))$ is a nonempty open subset of $\R^{d'}$, so no nonzero isolated edit $\Delta W_{\mathrm{down}}$ preserves the ideal real SwiGLU branch output on any nonempty open residual patch $U_{\mathrm{res}} \subset \R^d$.
+\end{corollary}
+
+\begin{proof}
+Suppose $\Phi(x) = \sum_{j \in J} c_j \phi_j(x) = 0$ on nonempty open $U \subset \R^{d'}$ with $J = \{j : c_j \neq 0\} \neq \emptyset$.
+Real-analyticity extends $\Phi \equiv 0$ to all of $\R^{d'}$.
+Because $g_j \neq 0$, $u_j \neq 0$, and $g_j \pm g_k \neq 0$ ($j \neq k$), the finite union of proper hyperplanes
+\begin{align*}
+  \mathcal{H}
+  &\;=\;
+  \bigcup_{j \in J} \{v \in \R^{d'} : g_j \cdot v = 0\}
+  \;\cup\;
+  \bigcup_{j \in J} \{v \in \R^{d'} : u_j \cdot v = 0\} \\
+  &\qquad\cup\;
+  \bigcup_{\substack{j, k \in J \\ j \neq k}} \{v \in \R^{d'} : (g_j - g_k) \cdot v = 0 \;\text{or}\; (g_j + g_k) \cdot v = 0\}
+\end{align*}
+omits some $v \in \R^{d'} \setminus \mathcal{H}$. Set $\alpha_j = g_j \cdot v \neq 0$ and $\beta_j = u_j \cdot v \neq 0$; the magnitudes $|\alpha_j|$ ($j \in J$) are positive and pairwise distinct.
+Evaluating $\Phi(t v)/t^2 = 0$ for $t > 0$ gives $\sum_{j \in J} c_j \alpha_j \beta_j \,\sigma(t \alpha_j) = 0$.
+Letting $t \to +\infty$ yields the constant limit $\sum_{j \in J,\, \alpha_j > 0} c_j \alpha_j \beta_j = 0$; subtracting this limit gives
+\[
+  \sum_{j \in J} c_j \alpha_j \beta_j \bigl(\sigma(t \alpha_j) - \mathbf{1}[\alpha_j > 0]\bigr)
+  \;=\;
+  -\sum_{j \in J} \operatorname{sgn}(\alpha_j)\, c_j \alpha_j \beta_j\,\frac{e^{-t|\alpha_j|}}{1 + e^{-t|\alpha_j|}}
+  \;=\; 0 \qquad (\forall t > 0).
+\]
+Let $j^\star \in J$ minimize $|\alpha_j|$. Multiplying by $e^{t|\alpha_{j^\star}|}$ and sending $t \to +\infty$ annihilates all $j \neq j^\star$, forcing $-\operatorname{sgn}(\alpha_{j^\star}) c_{j^\star} \alpha_{j^\star} \beta_{j^\star} = 0$, hence $c_{j^\star} = 0$, contradicting $j^\star \in J$.
+\end{proof}
+
+\paragraph{Coordinate verification and calibration fence.}
+In \code{Muse-Glimmer-1.5-30B}, \code{features.json} certifies across all $52$ FFNs ($1{,}038{,}336 = 52 \times 19{,}968$ pairs per view, exact-packed and $\bfsixteen$) that after masking the $14$ erased $(1+w)$ axes, every $g_j, u_j$ is nonzero and all $19{,}968$ gate rows per block are pairwise distinct up to sign (separated within $1$--$4$ groups of $16$ columns).
+Separately, on $80$ calibration positions (\code{silence.json}), all $83{,}066{,}880$ ($52 \times 80 \times 19{,}968$) SwiGLU values are nonzero ($0$ dead/tiny; per-block max $3.00$--$125.56$).
+\textbf{Scope fence:} $83{,}066{,}880$ nonzero values over $80$ positions do \emph{not} prove a $19{,}968$-dimensional span or an open patch; Corollary~\ref{cor:swiglu} rests on \code{features.json} and written real analysis, not calibration counts or Lean.
+
+\section{Reproduction, Anti-Inflation Verification, and Trust Boundary}
+\label{sec:tcb}
+
+Because floating-point noninterference spans formal logic, exact rational arithmetic, real analysis, and GPU/CPU execution, Table~\ref{tab:tcb} and Figure~\ref{fig:dense-erased-tcb}(b) separate all four verification layers explicitly with decomposed, non-inflated counts.
+
+\begin{table}[htbp]
+\centering
+\caption{Four-layer verification trust boundary (TCB) and anti-inflation accounting for Version~1.0.0. Offline CPU verification never re-executes NVIDIA~GB10 GPU kernels or raw model checkpoints.}
+\label{tab:tcb}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}L{2.7cm}L{5.6cm}L{6.9cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Mechanized / Verified Content} & \textbf{Explicit Scope Limit / Unchecked TCB} \\
+\midrule
+\textbf{1.~Pure-\code{Init} Lean~4.37.0 Kernel} (\code{lean/}) &
+$42$ public theorems audited in \code{Audit.lean} via \code{leanchecker {-}{-}fresh Audit} ($0$ deps, standard axioms only): $20$ foundation (\code{Format}: 9, \code{Checker}: 11) $+$ $22$ paper-specific (\code{Interface}: 15 [\code{S5}], \code{Witness}: 7 [\code{GB10}]; $19$ in prose $+$ $3$ aux). All $4$ unmodified proof modules settled dual-ISA (\code{x86\_64} $=$ \code{aarch64}); trimmed $42$-theorem package plus $18/18$ paired twins/mutants, planted-\code{False}, and corrupted-\code{.olean} refusals verified on \code{x86\_64}. &
+Checks integer, rational-cleared, and conditional semantics (\code{S5.renorm} is real/Nat only; \code{GB10.strict} is conditional on the external lower bound; \code{GB10.flip} checks \code{PW.code} on supplied mantissas, not GPU execution; \code{S5.obstruction} does not extract matrices; \code{GB10.erasedColumn} models integer $1+(-1)=0$, not IEEE signed zero). \\
+\addlinespace[2pt]
+\textbf{2.~Offline Stdlib Python} (\code{verify\_all.py}) &
+Strict \code{SHA256SUMS} ($49$ files); \code{source\_edits.json} ($0$ edited \code{.lean} files); both independent exact rational enclosures ($2^{60}r \in (92605272861375779,\allowbreak 92605272861375780)$); all $17$ JSON receipts; $7$ mod-251 pivot products ($[8,236,144,141,12,79,22]$); 4-addr LCM over $248{,}320^3$ triples; $296/296$ routing/trajectory negative controls ($256$ router $+$ $40$ layer); $28/28$ damaged-copy controls. &
+Modular determinants are conditional on recorded pivots matching the stated checkpoint matrices (only matrix digests are archived). Does not reconstruct large weight matrices, full output logit tensors, or checkpoint binaries from SHA-256 hashes. \\
+\addlinespace[2pt]
+\textbf{3.~Written Real Analysis} &
+Dyadic rational-to-real rank lift ($\gcd(2,251)=1$); $\varepsilon>0$ RMSNorm diffeomorphism onto $B_{\sqrt{d}}$; monotone softcap injectivity; real-analytic SwiGLU independence on surviving axes ($g_j \neq \pm g_k$, building on \citet{konda2026identifiability}); IEEE~754 RNE to \code{PW.code} link. &
+Not mechanized in Lean. Calibration counts ($83{,}066{,}880$ nonzero SwiGLU values over $80$ positions) do \emph{not} establish a $19{,}968$-dimensional span or an open patch. \\
+\addlinespace[2pt]
+\textbf{4.~Captured Device \& Model TCB} &
+\code{Qwen4-35B-A3B} NVFP4 on NVIDIA~GB10 (\code{torch 2.15.0+cu132}, \code{transformers 5.26.0}, eager attention, TF32 off, explicit BF16 sparse decoder with ascending-ID accumulation, no padding); \code{Muse-Glimmer-1.5-30B} STQ-Basalt CPU pure-text reference ($(1+w)$ offset gains). &
+Neither CPU architecture reruns GB10 GPU forward passes or raw checkpoint binaries. Capture code, tensor layouts, library kernels, CUDA warp reduction order, and $(1+w)$ convention sit in the TCB. No cross-engine parity (\code{vLLM}, \code{llama.cpp}, fused kernels), concurrent serving safety, or ordinary-prompt population rate follows. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Anti-inflation Lean and negative-control decomposition.}
+The standalone Lean~4.37.0 package \code{MoENoninterference} (\code{packages = []}, zero Mathlib, zero \code{sorry}, zero custom axioms, zero \code{native\_decide}, zero \code{unsafe}) audits $42$ public theorems across four byte-identical proof modules plus \code{Audit.lean}:
+$20$ arithmetic foundation theorems (\code{Format.lean}: $9$, \code{Checker.lean}: $11$, namespace \code{PW}) retained solely as the transitive import closure, plus $22$ paper-specific theorems (\code{Interface.lean}: $15$ in \code{S5}; \code{Witness.lean}: $7$ in \code{GB10}; $19$ directly cited in prose $+$ $3$ auxiliary notes \code{S5.eps}, \code{S5.scaleMid}, \code{GB10.power}).
+All $42$ axiom footprints use only subsets of $\{\code{propext}, \code{Classical.choice}, \code{Quot.sound}\}$ ($18/42$ zero-axiom; $11/22$ paper-specific) and pass \code{lake env leanchecker -v {-}{-}fresh Audit}.
+\code{lean\_mutants.json} tests $18$ paired accepted semantic twins (\code{T01}--\code{T18}) and $18$ refused false mutants (\code{M01}--\code{M18}) spanning all four modules on \code{x86\_64} (e.g., flipping slot~6 $15780 \to 15781$ in \code{S5.route\_iff}/\code{S5.cells}, $\varepsilon=0$ in \code{S5.radial}, exact midpoint $s=329\cdot 2^{48}$ in \code{GB10.strict}, gain $0$ in \code{GB10.erasedColumn}, odd stock $43$ in \code{GB10.dyadic}), plus kernel refusal of a planted \code{False} and corrupted \code{Witness.olean}.
+Offline Python checks (\code{verify\_all.py}) keep the $296/296$ routing/trajectory negative controls ($256$ router-score corruptions $+$ $40$ layer weight-drift injections) and $28/28$ in-memory single-fault damaged-copy controls strictly separate from inherited sidecar checks (Appendix~\ref{app:artifact}).
+All empirical comparisons hold strictly under matched prompt, shape, cache, mask, dtype, and eager dispatch; no cross-engine parity or ordinary-prompt divergence rate is inferred.
+
+\section{Related Work}
+\label{sec:related}
+
+Beyond the direct precedents of \citet{marosi2026dbop}, \citet{valeev2026broken}, and \citet{konda2026identifiability} (Table~\ref{tab:prior-art}), our work connects four active threads:
+(1)~\emph{MoE routing fragility, pruning, and PLE:} \citet{west2026autohalo} documented $\bfsixteen$ rank-8/9 selection ties on \code{Qwen4-35B-A3B}, \citet{zhu2026moereduction} traced expert-reduction order divergence, and \citet{gu2026routeflip} studied causal route-flip damage in quantized MoEs; we hold reduction order and ordered IDs fixed to isolate inactive-denominator rounding. Expert pruning methods---NAEE \citep{lu2024naee}, REAP \citep{lasby2025reap}, DEP \citep{koo2026dep}, and \citet{mousewurx2026qwen4stats}---target perplexity rather than bit-exact router noninterference, while \citet{lo2026amputating} compressed \code{Qwen4-35B-A3B}'s PLE table via causal convolutions whereas we partition $32$ existing FP8 rows with four-address LCM certification.
+(2)~\emph{Floating-point softmax and GPU nondeterminism:} Foundational rounding analyses \citep{goldberg1991floating,higham2002accuracy,ieee754_2019,blanchard2021softmax} underlie LLM serving audits exposing batch-size, tensor-parallel, indexer, and MMA divergence \citep{he2025defeating,yuan2025nondeterminism,zhang2025deterministic,zhao2026corun,khare2026qwenlab,kim2026dotproducts} alongside bitwise-deterministic proposals \code{CertiSum} \citep{rhyner2026certisum} and \code{Certunda} \citep{zhang2026certunda}.
+(3)~\emph{Formal FP verification and noninterference:} Formal floating-point semantics span Coq (\code{Flocq} \citep{boldo2011flocq}) and Lean~4 \citep{demoura2021lean4}, while observational noninterference \citep{goguen1982security} has been mechanized in pure-\code{Init} Lean~4.37.0 for capability isolation (\code{CaMeLCert} \citep{endres2026camelcert}) and masked coordinates (\code{averyputer} \citep{pizzy2026averyputer}). Unlike extra-layer compilation \citep{lua2026qwen4computer} or our companion NVFP4 compiler and \code{Qwen3.5-2B} edit certificates \citep{crick2026nvfp4} (zero shared Lean code), we target fixed-shape in-place MoE and dense boundaries, reinforced by non-composability of layerwise approximate verification \citep{zamir2026noncomposability}.
+(4)~\emph{Dense identifiability, RMSNorm coupling, and editing:} Classical functional identifiability \citep{sussmann1992uniqueness,albertini1993form,fefferman1994reconstructing,vlacic2021affine,vlacic2022sigmoidal,bonapellissier2023identifiability,wang2026samefunction} and \citet{konda2026identifiability} intersect null-space editing (\code{AlphaEdit} \citep{fang2025alphaedit}, \citet{dima2026certified}) and RMSNorm squared-norm crosstalk \citep{moneykoikoi2026soundproof,moneykoikoi2026hermetic}; we pair \code{S5.obstruction}, \code{S5.radial}, and seven mod-251 minors with the $(1+w)$ zero-gain exception \citep{gemma2024gemma2} and an untied lookup switch.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Zero payload executions do not guarantee bit-exact MoE noninterference: editing one unselected router row perturbs the full softmax denominator and can push a selected weight across a final $\bfsixteen$ RNE midpoint by $1\,\ULP_{32}$, altering $735{,}280$ of $993{,}280$ final $\bfsixteen$ logit words across four positions on \code{Qwen4-35B-A3B} ($0/4$ greedy flips) while vanishing at $B \ge 5$ due to preceding GEMM tiling shifts.
+Exactness holds on pinned shapes under disjoint physical-address partitions ($28{,}308{,}480$ clean FP8 PLE logits) or pre-linear dyadic row restoration ($37{,}744{,}640$ logits, paired alternating evaluation).
+On dense \code{Muse-Glimmer-1.5-30B}, seven centered mod-251 minors certify full affine rank, yet $(1+w)$ offset-RMSNorm creates $14$ invisible dead axes ($559{,}104$ real gate/up coefficients, witnessed by a same-sign NVFP4 nibble flip), contrasting with an untied input-lookup discrete switch.
+
+\appendix
+\section{Artifact Inventory, Superset Provenance, and Reference Capture Scope}
+\label{app:artifact}
+
+The offline reproduction package (\code{repro/}: $50$ files, $674.66\;\mathrm{KiB}$, zero weights, zero third-party source) in our Apache-2.0 repository \href{https://github.com/Keven-Crick/moe-unselected-expert-numerical-noninterference}{\nolinkurl{github.com/Keven-Crick/moe-unselected-expert-numerical-noninterference}} (Version~1.0.0; Version DOI \doi{10.5281/zenodo.25761925}; Concept DOI \doi{10.5281/zenodo.25761924}) separates three components:
+\begin{enumerate}[label=(\arabic*),leftmargin=*,itemsep=2pt,topsep=2pt]
+\item \textbf{Runnable offline verification suite (\code{repro/verify\_all.py}, \code{repro/verify.py}):}
+Stdlib-only Python~3.11+ runners that write nothing inside the tree and pass on a read-only (\code{0555}/\code{0444}) checkout from any directory (exit codes: $0$ = PASS, $1$ = failed check, $2$ = missing prerequisite or CLI usage error; \code{verify\_all.py} rejects unknown flags including \code{{-}{-}with-lean} with exit~$2$):
+\code{python3 -I -B repro/verify\_all.py} ($<10\;\mathrm{s}$, no Lean) checks the $49$-entry \code{SHA256SUMS}, \code{source\_edits.json}, static Lean hygiene, both rational softmax enclosures, all $17$ receipts, the $248{,}320^3$ four-address LCM check, $296$ routing/trajectory negative controls, and $28$ damaged-copy controls.
+\code{python3 -I -B repro/verify.py {-}{-}with-lean} additionally validates Lean~4.37.0 (commit \nolinkurl{8ace68f13a4e75a6379035dc8cb6366221ca8c1d}), runs \code{lake {-}{-}wfail build}, checks all $42$ \code{\#print axioms} footprints, executes \code{lake env leanchecker -v {-}{-}fresh Audit}, tests planted-\code{False} and corrupted-\code{.olean} refusal, and verifies all $18$ paired twins (\code{T01}--\code{T18}) and $18$ false mutants (\code{M01}--\code{M18}) in \nolinkurl{repro/lean_mutants.json}.
+\item \textbf{Archived historical device receipts (\code{repro/results/}, $17$ JSON files):}
+Weight-free numeric records for NVIDIA~GB10 \code{Qwen4-35B-A3B} (\code{discovery}, \code{trace}, \code{drift}, \code{clean}, \code{hot}, \code{shield}, \code{inputs}, \code{address}, \code{dispatch}, \code{request}, \code{shards}) and \code{Muse-Glimmer-1.5-30B} (\code{span}, \code{normalized}, \code{silence}, \code{features}, \code{null\_edit}, \code{glimmer}).
+\item {\emergencystretch=1.5em\textbf{Archived reference capture source (\code{repro/scripts/}, $15$ files):}
+The $15$ files (\code{forward.py}, \code{double.py}, \code{trace.py}, \code{shield.py}, \code{short.py}, \code{stock4.py}, \code{diagnostic.py}, \code{features.py}, \code{null\_edit.py}, \nolinkurl{glimmer_audit.py}, \code{addresses.py}, \code{span.py}, \code{rank.cpp}, \code{unpack.cpp}, and \code{glimmer.py}) are \textbf{archived reference capture source} ($14$ byte-identical; \code{glimmer.py} has only a line-1 module docstring cleanup whose code AST is identical after dropping the module docstring, verified in \code{source\_edits.json} and \code{verify\_all.py}). They are \emph{not} standalone runnable directly inside \code{repro/scripts/} without restoring the original capture directory layout (e.g., \nolinkurl{glimmer_audit.py} and \code{null\_edit.py} import from \code{measure/src/} and compare paired \nolinkurl{results/glimmer.json} and \nolinkurl{measure/results/glimmer.json} captures differing only in elapsed runtime) and supplying local Apache-2.0 checkpoints, PyTorch/Transformers, C++ toolchain, and GPU/CPU prerequisites.\par}
+\end{enumerate}
+
+\paragraph{Cross-architecture verification provenance.}
+In \code{repro/\allowbreak lean\_\allowbreak verification\_\allowbreak receipt.json}, two settled verification records are reported:
+(i)~\code{settled\_\allowbreak dual\_\allowbreak isa\_\allowbreak reference\_\allowbreak runs} (\code{status: "complete"}) records the settled cross-architecture (\code{x86\_64} AMD EPYC~7B12 and \code{aarch64} Arm Cortex-X925/A725) verification of the $74$-theorem reference archive sharing bit-identical \code{cross\_isa\_digest} \code{9e59b24f61ccd493...}, certifying all four unmodified \code{.lean} proof modules (\code{Format.lean}, \code{Checker.lean}, \code{Interface.lean}, \code{Witness.lean}; \code{edited\_lean\_files: []}) on both architectures; and
+(ii)~\code{trimmed\_\allowbreak public\_\allowbreak package\_\allowbreak x86\_64\_\allowbreak run} (\code{status:} \code{"complete\_\allowbreak x86\_64\_\allowbreak only"}) records the complete \code{x86\_64}-only replay of \code{verify.py} \code{{-}{-}with-lean} on the trimmed $42$-theorem \code{MoENoninterference} package (\code{Audit.lean}, \code{leanchecker} \code{-v} \code{{-}{-}fresh} \code{Audit}, planted-\code{False} and corrupted-\code{Witness.olean} refusals, and $18/18$ paired twins $+$ $18/18$ false mutants, digest \code{bd1be254e427784b...}).
+The upstream superset archive also audited $32$ unrelated sidecar and recurrent-store theorems ($42$ inherited sidecar $= 20$ retained arithmetic foundation $+$ $22$ omitted across \code{Bounds}, \code{Boundary}, and \code{Radius}, plus $10$ omitted in \code{Store}, for a superset total of $74$), $54$ inherited boundary probes, and $760$ inherited sidecar controls ($1{,}056$ combined), all deliberately omitted from this focused package so every count reflects strictly this paper's transitive closure.
+Three auxiliary arithmetic notes inside the unmodified \code{Interface.lean} and \code{Witness.lean} files (\code{S5.eps}, \code{S5.scaleMid}, \code{GB10.power}) remain audited in \code{Audit.lean} ($22 = 19$ prose $+$ $3$ auxiliary) without separate claims.
+Table~\ref{tab:artifact-digests} pins the final SHA-256 digests of the key artifacts in \code{repro/SHA256SUMS}.
+
+\begin{table}[htbp]
+\centering
+\caption{Final SHA-256 digests (first 16 and last 16 hex characters) for key files in \code{repro/} (Version~1.0.0; full 64-character hashes in \code{repro/SHA256SUMS} and root \code{SHA256SUMS}).}
+\label{tab:artifact-digests}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{0.94}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Artifact Path} & \textbf{SHA-256 (\code{[:16]...[-16:]})} \\
+\midrule
+\nolinkurl{repro/SHA256SUMS} & \code{ca3f56479917613a...a33764e9ca864413} \\
+\nolinkurl{repro/lean/Format.lean} & \code{2a0f94b2bae9e452...b218cd8a37f2cff6} \\
+\nolinkurl{repro/lean/Checker.lean} & \code{b790c9fb1547aa41...42baf3265476e76c} \\
+\nolinkurl{repro/lean/Interface.lean} & \code{9b2abd16e9f6e736...1ece5da79eb7f13b} \\
+\nolinkurl{repro/lean/Witness.lean} & \code{454c8935366a09c4...d2f5f3e27969879f} \\
+\nolinkurl{repro/lean/Audit.lean} & \code{09936b8ad7a083d7...94ed649509bdeccb} \\
+\nolinkurl{repro/verify_all.py} & \code{5147dfafc5271e42...2cb6265093fc682c} \\
+\nolinkurl{repro/verify.py} & \code{0962e53ad18b1b92...468e7c6a0be1b1d8} \\
+\nolinkurl{repro/lean_verification_receipt.json} & \code{1f8827e5da3028ce...955d5dc425bfb31b} \\
+\nolinkurl{repro/source_edits.json} & \code{a7ce9b5ea77f335b...c25f929a5bbb8328} \\
+\nolinkurl{repro/expected_output.json} & \code{adcdf6fcf9148a48...a4c79a99159b8f2b} \\
+\nolinkurl{repro/lean_mutants.json} & \code{ae3c3ae956153eaa...be55ccffa7c01901} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+{\footnotesize
+\setlength{\bibsep}{0.5pt plus 0.2pt}
+\raggedright
+\bibliographystyle{plainnat}
+\bibliography{references}
+}
+
+\end{document}

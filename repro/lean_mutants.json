@@ -1,0 +1,204 @@
+{
+ "about": "Eighteen paired semantic checks that Lean 4.37.0 must discriminate; verify.py --with-lean compiles every pair against the built Format, Checker, Interface, and Witness modules. For each entry, substituting accepted_with for <?> (twins T01 to T18) must compile with exit code 0, while substituting refused_with for <?> (mutants M01 to M18) must fail with the stated diagnostic message. Every mutated claim is mathematically false.",
+ "begins_with": "import Format\nimport Checker\nimport Interface\nimport Witness\nopen PW S5 GB10\n\n",
+ "mutants": [
+  {
+   "id": "M01",
+   "twin_id": "T01",
+   "what": "S5.route_iff: universal Boolean observers agree when slot 6 BF16 weight word changes from 15780 to 15781",
+   "uses": "S5.route_iff",
+   "accepted_with": "15780",
+   "refused_with": "15781",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "changing slot 6 weight word from 15780 to 15781 breaks universal Boolean-observer equivalence under S5.route_iff",
+   "text": "def rBase : Route := fun _ => (\u27e8138, by decide\u27e9, \u27e815780, by decide\u27e9)\ndef rCand : Route := fun k => if k.val = 6 then (\u27e8138, by decide\u27e9, \u27e8<?>, by decide\u27e9) else rBase k\ntheorem pair01 : \u2200 f : Route \u2192 Bool, f rBase = f rCand :=\n  (S5.route_iff rBase rCand).mpr (by decide)\n"
+  },
+  {
+   "id": "M02",
+   "twin_id": "T02",
+   "what": "S5.pullback: fixed-suffix equivalence holds when step maps two inputs to different suffix outputs",
+   "uses": "S5.pullback",
+   "accepted_with": "0",
+   "refused_with": "1",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "tail (step 0) = 0 != 1 = tail (step 1), so indist (tail o step) 0 1 is false",
+   "text": "theorem pair02 : S5.indist ((fun u : Nat => u % 2) \u2218 (fun x : Nat => if x = 0 then 2 else <?>)) 0 1 :=\n  (S5.pullback (fun u : Nat => u % 2) (fun x : Nat => if x = 0 then 2 else <?>) 0 1).mpr (by unfold S5.indist; decide)\n"
+  },
+  {
+   "id": "M03",
+   "twin_id": "T03",
+   "what": "S5.cells: ordered post-cast routes agree when slot 6 moves from BF16 cell 15780 to 15781",
+   "uses": "S5.cells",
+   "accepted_with": "15780",
+   "refused_with": "15781",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "S5.cells requires round (a k) = round (b k) at every slot k; 15780 != 15781 at slot 6",
+   "text": "def roundId (w : Fin 65536) : Fin 65536 := w\ndef ids0 : Fin 8 \u2192 Fin 256 := fun _ => \u27e8138, by decide\u27e9\ndef a0 : Fin 8 \u2192 Fin 65536 := fun _ => \u27e815780, by decide\u27e9\ndef b0 : Fin 8 \u2192 Fin 65536 := fun k => if k.val = 6 then \u27e8<?>, by decide\u27e9 else \u27e815780, by decide\u27e9\ntheorem pair03 : (fun k => (ids0 k, roundId (a0 k))) = (fun k => (ids0 k, roundId (b0 k))) :=\n  (S5.cells roundId a0 b0 ids0 ids0).mpr (by decide)\n"
+  },
+  {
+   "id": "M04",
+   "twin_id": "T04",
+   "what": "S5.reachable: prefix-induction fold congruence holds when edited transition diverges at reachable state 1",
+   "uses": "S5.reachable",
+   "accepted_with": "z + 1",
+   "refused_with": "z + 2",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "after the first step from x = 0 the reachable state is z = 1, where base returns 2 while mutated edit returns 3",
+   "text": "theorem pair04 :\n    ([0, 1] : List Nat).foldl (fun z (_ : Nat) => z + 1) 0 =\n    ([0, 1] : List Nat).foldl (fun z (_ : Nat) => if z = 1 then <?> else z + 1) 0 :=\n  S5.reachable (fun _ z => z + 1) (fun _ z => if z = 1 then <?> else z + 1) 0 [0, 1] (by\n    intro pre a post h\n    rcases pre with _ | \u27e8p, _ | \u27e8q, qs\u27e9\u27e9\n    \u00b7 cases h; decide\n    \u00b7 cases h; dsimp only [List.foldl]; decide\n    \u00b7 have hl := congrArg List.length h; simp at hl)\n"
+  },
+  {
+   "id": "M05",
+   "twin_id": "T05",
+   "what": "S5.readOnly: read-only partition holds when edited table modifies an addressed row (index 2 in [1, 2, 3])",
+   "uses": "S5.readOnly",
+   "accepted_with": "99",
+   "refused_with": "2",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "index 2 is read in ids = [1, 2, 3], so editing table entry 2 violates the disjoint-address premise of S5.readOnly",
+   "text": "theorem pair05 :\n    ([1, 2, 3] : List Nat).map (fun i => i) =\n    ([1, 2, 3] : List Nat).map (fun i => if i = <?> then 777 else i) :=\n  S5.readOnly (fun i => i) (fun i => if i = <?> then 777 else i) [1, 2, 3]\n    (fun i hi => by simp at hi; rcases hi with rfl | rfl | rfl <;> decide) id\n"
+  },
+  {
+   "id": "M06",
+   "twin_id": "T06",
+   "what": "S5.selectedOnly: selected-only continuation agrees when a selected expert payload (ID 63) is edited",
+   "uses": "S5.selectedOnly",
+   "accepted_with": "0",
+   "refused_with": "63",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "expert 63 is selected in rSel, so mutating its payload violates the clean premise of S5.selectedOnly",
+   "text": "def rSel : Route := fun _ => (\u27e863, by decide\u27e9, \u27e815997, by decide\u27e9)\ntheorem pair06 :\n    (fun _ (f : Fin 8 \u2192 Nat) => f \u27e80, by decide\u27e9) rSel (fun i => (rSel i).1.val) =\n    (fun _ (f : Fin 8 \u2192 Nat) => f \u27e80, by decide\u27e9) rSel (fun i => if (rSel i).1.val = <?> then 999 else (rSel i).1.val) :=\n  S5.selectedOnly (fun e => e.val) (fun e => if e.val = <?> then 999 else e.val) rSel rSel rfl\n    (by decide) (fun _ f => f \u27e80, by decide\u27e9)\n"
+  },
+  {
+   "id": "M07",
+   "twin_id": "T07",
+   "what": "S5.denominator: scaled cancellation m * u = m * v -> u = v holds with nonpositive scale m = 0",
+   "uses": "S5.denominator",
+   "accepted_with": "20",
+   "refused_with": "0",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "0 < 0 is false; at m = 0 we have 0 * 1 = 0 * 2 with 1 != 2",
+   "text": "theorem pair07 (u v : Nat) (h : <?> * u = <?> * v) : u = v :=\n  (S5.denominator <?> u v (by decide)).mp h\n"
+  },
+  {
+   "id": "M08",
+   "twin_id": "T08",
+   "what": "S5.renorm: cross-product cancellation holds with mismatched factor (m * v) * (s * v) instead of (m * v) * (s * u)",
+   "uses": "S5.renorm",
+   "accepted_with": "(20 * 2) * (17 * 3)",
+   "refused_with": "(20 * 2) * (17 * 2)",
+   "message": "Type mismatch",
+   "false_because": "(20 * 3) * (17 * 2) = 2040 != 1360 = (20 * 2) * (17 * 2)",
+   "text": "theorem pair08 : (20 * 3) * (17 * 2) = <?> :=\n  S5.renorm 20 17 3 2\n"
+  },
+  {
+   "id": "M09",
+   "twin_id": "T09",
+   "what": "S5.early: early-BF16 renormalization keeps second 21 = 181 instead of dropping to 180",
+   "uses": "S5.early",
+   "accepted_with": "180",
+   "refused_with": "181",
+   "message": "Type mismatch",
+   "false_because": "S5.early proves second 20 = 181 and second 21 = 180, demonstrating early-cast denominator drift",
+   "text": "theorem pair09 : S5.second 21 = <?> :=\n  S5.early.2.2.2.2.2.1\n"
+  },
+  {
+   "id": "M10",
+   "twin_id": "T10",
+   "what": "S5.obstruction: affine obstruction applies to a constant (non-injective) suffix",
+   "uses": "S5.obstruction",
+   "accepted_with": "fun _ y => y",
+   "refused_with": "fun _ _ => (0 : Int)",
+   "message": "Type mismatch",
+   "false_because": "a constant suffix hides every nonzero linear edit, violating the injectivity premise of S5.obstruction",
+   "text": "theorem pair10 :\n    \u2203 x : Int, True \u2227 ((<?>) : Int \u2192 Int \u2192 Int) x (0 + x) \u2260 ((<?>) : Int \u2192 Int \u2192 Int) x 0 :=\n  S5.obstruction (V := Int) (Y := Int) (\u00b7 + \u00b7) (\u00b7 * \u00b7) 0 (fun _ => True)\n    (fun v => \u27e81, by decide, [(1, v)], fun _ _ => trivial, by simp [S5.combination]\u27e9)\n    id (fun _ => 0) (fun _ _ => rfl) (fun _ _ => rfl) rfl \u27e81, by decide\u27e9\n    (<?>) (fun _ _ a b h => by simpa using h)\n"
+  },
+  {
+   "id": "M11",
+   "twin_id": "T11",
+   "what": "S5.radial: RMSNorm radial injectivity holds at eps = 0 (k = 0)",
+   "uses": "S5.radial",
+   "accepted_with": "1",
+   "refused_with": "0",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "at k = 0 (eps = 0), RMSNorm is scale-invariant and a * (b + 0) = b * (a + 0) holds for all a != b",
+   "text": "theorem pair11 (a b : Nat) (h : a * (b + <?>) = b * (a + <?>)) : a = b :=\n  S5.radial a b <?> (by decide) h\n"
+  },
+  {
+   "id": "M12",
+   "twin_id": "T12",
+   "what": "GB10.strict: exact rational midpoint separation 329 * 2^48 < s holds at the exact midpoint s = 92605267337805824",
+   "uses": "GB10.strict",
+   "accepted_with": "92605272861375779",
+   "refused_with": "92605267337805824",
+   "message": "omega could not prove",
+   "false_because": "92605267337805824 = 329 * 2^48 is the exact midpoint, NOT strictly above it (below the rational lower bound 92605272861375779)",
+   "text": "theorem pair12 : 329 * 2^48 < <?> :=\n  GB10.strict <?> (by omega)\n"
+  },
+  {
+   "id": "M13",
+   "twin_id": "T13",
+   "what": "GB10.flip: edited binary32 mantissa (329*32768 + 1) * 2^-27 casts to BF16 word 15780 instead of 15781",
+   "uses": "GB10.flip",
+   "accepted_with": "15781",
+   "refused_with": "15780",
+   "message": "Type mismatch",
+   "false_because": "GB10.flip proves PW.code (329*32768 + 1) (-27) = 15781 (165/2048), crossing the even midpoint 329/4096",
+   "text": "theorem pair13 : PW.code (329 * 32768 + 1) (-27) = <?> :=\n  GB10.flip.2.1\n"
+  },
+  {
+   "id": "M14",
+   "twin_id": "T14",
+   "what": "GB10.dyadic: dyadic row restoration holds for a non-reversible lossy encode/decode on odd stock = 43",
+   "uses": "GB10.dyadic",
+   "accepted_with": "42",
+   "refused_with": "43",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "2 * (43 / 2) = 42 != 43, so the reversibility premise of GB10.dyadic fails on non-even input",
+   "text": "theorem pair14 : (fun x : Nat => x + 7) (2 * (<?> / 2)) = (fun x : Nat => x + 7) <?> :=\n  GB10.dyadic (fun x : Nat => x / 2) (fun x : Nat => 2 * x) <?> (by decide) (fun x => x + 7)\n"
+  },
+  {
+   "id": "M15",
+   "twin_id": "T15",
+   "what": "GB10.nibbles: NVFP4 nibbles 11 and 10 at scale 101 decode to the same value",
+   "uses": "GB10.nibbles",
+   "accepted_with": "\u2260",
+   "refused_with": "=",
+   "message": "Type mismatch",
+   "false_because": "GB10.nibbles proves PW.nv 11 101 != PW.nv 10 101 (decoded values -0.0033721923828125 vs -0.0022430419921875)",
+   "text": "theorem pair15 : PW.nv 11 101 <?> PW.nv 10 101 :=\n  GB10.nibbles.2.2.2.1\n"
+  },
+  {
+   "id": "M16",
+   "twin_id": "T16",
+   "what": "GB10.erasedColumn: column erasure holds when stored offset gain is 0 (effective gain 1 + 0 = 1) instead of -1",
+   "uses": "GB10.erasedColumn",
+   "accepted_with": "(-1 : Int)",
+   "refused_with": "(0 : Int)",
+   "message": "Type mismatch",
+   "false_because": "at stored gain 0, 1 + 0 = 1 != 0, so changing coefficient a to b changes other + a * ((1 + 0) * x)",
+   "text": "theorem pair16 (a b x other : Int) :\n    other + a * ((1 + <?>) * x) = other + b * ((1 + <?>) * x) :=\n  GB10.erasedColumn a b x other\n"
+  },
+  {
+   "id": "M17",
+   "twin_id": "T17",
+   "what": "GB10.quiet / PW.integerExact: BF16 integer exactness holds at 257 (outside [-256, 256])",
+   "uses": "PW.integerExact",
+   "accepted_with": "256",
+   "refused_with": "257",
+   "message": "omega could not prove",
+   "false_because": "BF16 RNE rounds 257 to 256 (GB10.quiet: PW.readNat 256 = PW.readNat 257), so PW.bf 257 = 256 != 257",
+   "text": "theorem pair17 : PW.bf <?> = <?> :=\n  PW.integerExact <?> (by omega)\n"
+  },
+  {
+   "id": "M18",
+   "twin_id": "T18",
+   "what": "PW.sharpMargin: comparator margin soundness holds at noise = 512 (the exact cliff PW.marginCliff)",
+   "uses": "PW.sharpMargin",
+   "accepted_with": "511",
+   "refused_with": "512",
+   "message": "Tactic `decide` proved that the proposition",
+   "false_because": "PW.sharpMargin requires |e| < 512; at e = -512, PW.marginCliff shows pass (1024*delta(255,254) - 512) = true != false = exact (255,254)",
+   "text": "theorem pair18 (p : PW.Pair) : PW.pass (1024 * PW.delta p + (<?>) ) = PW.exact p :=\n  PW.sharpMargin p (<?>) (by decide)\n"
+  }
+ ]
+}

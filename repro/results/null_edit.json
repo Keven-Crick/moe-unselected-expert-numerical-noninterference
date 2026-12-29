@@ -1,0 +1,1 @@
+{"addr": 2126995644, "after": 90, "before": 91, "col": 376, "decoded": [-0.0033721923828125, -0.0022430419921875], "gain": 49024, "gain_offset": 2126979824, "k": "blk.2.ffn_gate", "matches": true, "multiplier": 4.323323810240254e-05, "nonzero": [0, 0], "row": 0, "scale": 101, "scale_offset": 2193451523, "traces": 52}

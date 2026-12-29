@@ -1,0 +1,263 @@
+{
+ "disposition": "VERIFIED",
+ "verdict": "PASS",
+ "exit_code": 0,
+ "complete": true,
+ "about": "Lean 4.37.0 verification receipt for lean/ (42/42 public theorems: 20 arithmetic foundation theorems in Format.lean [9] and Checker.lean [11], plus 22 paper-specific theorems in Interface.lean [15] and Witness.lean [7], of which 19 directly back manuscript prose and 3 are auxiliary notes). Zero .lean proof files were edited relative to the dual-architecture verified reference archive (74 theorems total; 32 unrelated sidecar/store theorems omitted). settled_dual_isa_reference_runs (status: complete) records the settled x86_64 == aarch64 verification of all four unmodified .lean proof modules with bit-identical cross_isa_digest 9e59b24f61ccd493...; trimmed_public_package_x86_64_run (status: complete_x86_64_only) records the complete x86_64-only verify.py --with-lean replay on the exact trimmed 42-theorem MoENoninterference package (Audit.lean, leanchecker -v --fresh Audit, planted-False and corrupted-Witness.olean refusals, and 18/18 paired twins accepted + 18/18 false mutants refused, digest bd1be254e427784b...).",
+ "lean": "4.37.0",
+ "lean_commit": "8ace68f13a4e75a6379035dc8cb6366221ca8c1d",
+ "toolchain": "leanprover/lean4:v4.37.0",
+ "init_olean_sha256": "b169f478e14243e0acc14d96a55f381b4b7627a1ee1d30266666311c75602c5c",
+ "dependencies": [],
+ "total_theorems": 42,
+ "foundation_theorems": 20,
+ "paper_specific_theorems": 22,
+ "paper_prose_theorems": 19,
+ "paper_auxiliary_theorems": 3,
+ "reference_archive_total_theorems": 74,
+ "reference_archive_omitted_theorems": 32,
+ "audited_count": 42,
+ "in_audit_lean": 42,
+ "not_in_audit_lean": [],
+ "theorems_by_file": {
+  "Format.lean": 9,
+  "Checker.lean": 11,
+  "Interface.lean": 15,
+  "Witness.lean": 7
+ },
+ "standard_axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "nonstandard_axioms": [],
+ "forbidden_tokens_in_code": [],
+ "leanchecker_mode": "lake env leanchecker -v --fresh Audit",
+ "leanchecker_fresh_pass": true,
+ "settled_dual_isa_reference_runs": {
+  "status": "complete",
+  "edited_lean_files": [],
+  "scope": "Official dual-architecture (x86_64 == aarch64) verification of the 74-theorem reference archive containing all four unmodified .lean proof modules (Format.lean, Checker.lean, Interface.lean, Witness.lean; 0 .lean edits)",
+  "cross_isa_digest": "9e59b24f61ccd493872fed4b796703b38b2eff77af46ec81638a1046eadd448e",
+  "runs": [
+   {
+    "isa": "x86_64",
+    "processor": "AMD EPYC 7B12",
+    "date": "2026-12-29",
+    "verdict": "PASS",
+    "complete": true,
+    "files": "full dual-architecture verified reference archive (321 files, 74 theorems; 4 retained .lean proof modules byte-identical)",
+    "archive_sha256": "054a1ce6b829e2a23424975630e9a201a9eeb8e46205edcb791ad1aa8dd759d4",
+    "manifest_sha256": "2a4eaf277c0fadeefb064acf859157c05a9e64e9ac7e1097f6c6c903a3f339e4",
+    "lean_version": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "theorems_audited": 74,
+    "leanchecker_fresh": {
+     "command": "leanchecker -v --fresh Audit",
+     "exit_code": 0
+    },
+    "inherited_lean_probes": 54,
+    "python_controls": {
+     "total": 1056,
+     "inherited_sidecar": 760,
+     "paper_specific": 296
+    },
+    "wall_s": 138.421,
+    "active_s": 138.414,
+    "maxrss_kib": 627088,
+    "cross_isa_digest": "9e59b24f61ccd493872fed4b796703b38b2eff77af46ec81638a1046eadd448e"
+   },
+   {
+    "isa": "aarch64",
+    "processor": "Arm Cortex-X925/A725",
+    "date": "2026-12-29",
+    "verdict": "PASS",
+    "complete": true,
+    "files": "full dual-architecture verified reference archive (321 files, 74 theorems; 4 retained .lean proof modules byte-identical)",
+    "archive_sha256": "054a1ce6b829e2a23424975630e9a201a9eeb8e46205edcb791ad1aa8dd759d4",
+    "manifest_sha256": "2a4eaf277c0fadeefb064acf859157c05a9e64e9ac7e1097f6c6c903a3f339e4",
+    "lean_version": "Lean (version 4.37.0, aarch64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "theorems_audited": 74,
+    "leanchecker_fresh": {
+     "command": "leanchecker -v --fresh Audit",
+     "exit_code": 0
+    },
+    "inherited_lean_probes": 54,
+    "python_controls": {
+     "total": 1056,
+     "inherited_sidecar": 760,
+     "paper_specific": 296
+    },
+    "wall_s": 72.733,
+    "active_s": 72.713,
+    "maxrss_kib": 588800,
+    "cross_isa_digest": "9e59b24f61ccd493872fed4b796703b38b2eff77af46ec81638a1046eadd448e"
+   }
+  ]
+ },
+ "trimmed_public_package_x86_64_run": {
+  "status": "complete_x86_64_only",
+  "scope": "Complete x86_64-only verify.py --with-lean replay on the trimmed 42-theorem MoENoninterference package (Audit.lean, lake env leanchecker -v --fresh Audit, planted-False and corrupted-Witness.olean refusals, 18/18 paired twins accepted and 18/18 false mutants refused across Format, Checker, Interface, and Witness); explicitly x86_64-only, with dual-architecture x86_64 == aarch64 proof-module settlement established via byte-identity to settled_dual_isa_reference_runs",
+  "isa": "x86_64",
+  "processor": "Intel Xeon E5-1650 v4",
+  "date": "2026-12-29",
+  "verdict": "PASS",
+  "exit_code": 0,
+  "program": "verify.py --with-lean",
+  "files": "exact trimmed files of lean/ (0555/0444 read-only, invoked from / via offline elan shim with polluted env stripped)",
+  "sources_sha256_of_sums": "e2c1a5f63ef239de8dfc64cfa06a4b0487954398dd2fabb67c5f2205b9256dea",
+  "lean_mutants_sha256": "ae3c3ae956153eaa429fabca749462e62b530ff450f5d699be55ccffa7c01901",
+  "expected_output_sha256": "adcdf6fcf9148a48beed4cec2aa4dfdaf8496b288c0869f5a4c79a99159b8f2b",
+  "axioms_sha256": "0eb565273a3b542f0d4b53d5769a937d04b3e01e61d37f117d2f0dc00d8b1fc9",
+  "lean_version": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+  "theorems_audited": 42,
+  "build": {
+   "command": "lake --wfail build Format Checker Interface Witness Audit",
+   "exit_code": 0,
+   "wall_s": 22.974
+  },
+  "leanchecker_fresh": {
+   "command": "lake env leanchecker -v --fresh Audit",
+   "exit_code": 0,
+   "wall_s": 196.788
+  },
+  "false_theorem_refused": true,
+  "damaged_olean_refused": true,
+  "twins_accepted": "18/18",
+  "changes_refused": "18/18",
+  "changes_wall_s": 35.562,
+  "damaged_copy_controls_refused": "28/28",
+  "digest": "bd1be254e427784b06d316e34642b735053f0e9a796bf27ff84d8733e91a6560",
+  "total_wall_s": 284.508,
+  "times_note": "executed at nice -n 19 on a shared host; wall times are not directly comparable to reference runs"
+ },
+ "sources_sha256_of_sums_rule": "SHA-256 of the output of: find . -type f | LC_ALL=C sort | xargs sha256sum, in lean/",
+ "sources_sha256_of_sums": "e2c1a5f63ef239de8dfc64cfa06a4b0487954398dd2fabb67c5f2205b9256dea",
+ "sources_sha256": {
+  "Audit.lean": "09936b8ad7a083d74a1d697490bb9fcc7fa5f9a46de24f5994ed649509bdeccb",
+  "Checker.lean": "b790c9fb1547aa412b8d1ea0c07bc3941f0f03166fc1353e42baf3265476e76c",
+  "Format.lean": "2a0f94b2bae9e452f0b7c47767b74e7e583ae4efa548b7fab218cd8a37f2cff6",
+  "Interface.lean": "9b2abd16e9f6e736bf24eb4dc42ae846523fefbbf6b68db41ece5da79eb7f13b",
+  "Witness.lean": "454c8935366a09c45f786b8492732769e935e9d0075e2ed4d2f5f3e27969879f",
+  "lake-manifest.json": "2c18fdfd2e8beb849f535f2991858bf90984215518ede50e12a82fc9c4ef79ba",
+  "lakefile.toml": "1bfd7bfd7f9795abf28005ea54df339c9cbe4e576c917ba19f82a6a69f862ef2",
+  "lean-toolchain": "32041a819f6cae66777e74d0192fe085aca70cf6933c88130ce8a5a15166341e"
+ },
+ "axioms": {
+  "GB10.dyadic": [],
+  "GB10.erasedColumn": [
+   "propext"
+  ],
+  "GB10.flip": [],
+  "GB10.nibbles": [],
+  "GB10.power": [],
+  "GB10.quiet": [],
+  "GB10.strict": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.alphabet": [],
+  "PW.block": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.bridge": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.consecutive": [],
+  "PW.deployed": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.exactPath": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.exceptional": [
+   "propext"
+  ],
+  "PW.group16": [],
+  "PW.guarded": [
+   "propext"
+  ],
+  "PW.halfUnit": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.hornSound": [
+   "Classical.choice",
+   "propext"
+  ],
+  "PW.integerExact": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.marginCliff": [],
+  "PW.noSpoof": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.rowBudget": [],
+  "PW.scalarCliff": [],
+  "PW.sharpMargin": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "PW.taps": [],
+  "PW.width": [
+   "propext"
+  ],
+  "PW.wireList": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "S5.allSteps": [
+   "propext"
+  ],
+  "S5.cells": [
+   "Quot.sound"
+  ],
+  "S5.denominator": [],
+  "S5.early": [],
+  "S5.eps": [],
+  "S5.obstruction": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "S5.pullback": [],
+  "S5.radial": [
+   "propext"
+  ],
+  "S5.reachable": [
+   "propext"
+  ],
+  "S5.readOnly": [
+   "Quot.sound",
+   "propext"
+  ],
+  "S5.renorm": [
+   "propext"
+  ],
+  "S5.route_iff": [
+   "Classical.choice",
+   "Quot.sound",
+   "propext"
+  ],
+  "S5.scaleMid": [],
+  "S5.selectedOnly": [
+   "Quot.sound"
+  ],
+  "S5.shield": []
+ }
+}
